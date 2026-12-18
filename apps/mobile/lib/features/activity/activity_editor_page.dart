@@ -154,7 +154,7 @@ class _ActivityEditorPageState extends State<ActivityEditorPage> {
           LabeledField(
             label: '触发方式',
             child: DropdownButtonFormField<String>(
-              initialValue: _draft.trigger.kind,
+              value: _draft.trigger.kind,
               items: ActivityTrigger.kindLabels.entries
                   .map((e) => DropdownMenuItem<String>(value: e.key, child: Text(e.value)))
                   .toList(),

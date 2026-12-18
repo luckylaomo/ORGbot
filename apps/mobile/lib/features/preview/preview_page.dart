@@ -102,7 +102,7 @@ class _PreviewPageState extends State<PreviewPage> {
           Padding(
             padding: const EdgeInsets.only(bottom: T.s3),
             child: DropdownButtonFormField<int>(
-              initialValue: _monsterIndex,
+              value: _monsterIndex,
               decoration: const InputDecoration(labelText: '选择怪物'),
               items: widget.pack.monsters.asMap().entries
                   .map((e) => DropdownMenuItem<int>(value: e.key, child: Text(e.value.name)))

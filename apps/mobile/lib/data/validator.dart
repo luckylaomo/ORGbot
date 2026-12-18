@@ -47,8 +47,8 @@ class PackValidator {
   }
 
   void _checkName(String path, String name) {
-    if ([...name].isEmpty) _add(path, '名称不能为空');
-    if ([...name].length > 24) _add(path, '名称最多 24 个字符');
+    if (name.trim().isEmpty) _add(path, '名称不能为空');
+    if (name.runes.length > 24) _add(path, '名称最多 24 个字符');
   }
 
   void _checkQuality(String path, String quality) {
@@ -80,7 +80,7 @@ class PackValidator {
     if (!_packIdPattern.hasMatch(m.id)) {
       _add('/manifest/id', '包 id 需小写字母开头，建议使用 作者.内容名 形式');
     }
-    if ([...m.name].isEmpty) _add('/manifest/name', '包名不能为空');
+    if (m.name.trim().isEmpty) _add('/manifest/name', '包名不能为空');
     if (!_semverPattern.hasMatch(m.version)) _add('/manifest/version', '版本号必须形如 1.0.0');
     if (m.schemaVersion < 1 || m.schemaVersion > 99) {
       _add('/manifest/schemaVersion', 'schemaVersion 需在 1-99 之间');
@@ -184,8 +184,8 @@ class PackValidator {
   void _crossReferences(Pack p) {
     final itemIds = p.items.map((e) => e.id).toSet();
     final skillIds = p.skills.map((e) => e.id).toSet();
-    final bool itemExists(String id) => itemIds.contains(id) || isBuiltinItem(id);
-    final bool skillExists(String id) => skillIds.contains(id) || kBuiltinSkills.contains(id);
+    bool itemExists(String id) => itemIds.contains(id) || isBuiltinItem(id);
+    bool skillExists(String id) => skillIds.contains(id) || kBuiltinSkills.contains(id);
 
     // id 不能跨类别重复，否则机器人加载时会互相覆盖。
     final global = <String, String>{};
