@@ -1,0 +1,78 @@
+{
+  "manifest": {
+    "id": "sample.library.grey-ash",
+    "name": "示例 · 灰烬套",
+    "version": "1.0.0",
+    "schemaVersion": 1,
+    "author": "changsheng-studio",
+    "description": "演示装备、功法、技能与道具的定义方式，以及它们如何互相引用。",
+    "license": "MIT",
+    "tags": ["示例", "装备", "功法"]
+  },
+  "skills": [
+    {
+      "id": "ash_step",
+      "name": "灰步",
+      "description": "踏着余烬前冲，造成伤害并短暂提升闪避。",
+      "quality": "玄品",
+      "act": "main",
+      "cost": 1,
+      "cd": 2,
+      "dmg": 90,
+      "target": "enemy"
+    }
+  ],
+  "equipments": [
+    {
+      "id": "ash_blade",
+      "name": "灰烬短刃",
+      "description": "刃身覆盖一层不会冷却的余烬。",
+      "quality": "玄品",
+      "slot": "weapon",
+      "bonus": { "atk": 400, "crit": 200 },
+      "affixPool": ["atk", "crit", "breakAtk"],
+      "maxEnhance": 5,
+      "realmMin": 3,
+      "source": "烬河守卫掉落"
+    },
+    {
+      "id": "ash_cloak",
+      "name": "灰烬披风",
+      "description": "灰布上绣着看不清的纹路。",
+      "quality": "黄品",
+      "slot": "armor",
+      "bonus": { "hp": 600, "def": 250 },
+      "affixPool": ["hp", "def", "shield"],
+      "maxEnhance": 3,
+      "realmMin": 1,
+      "source": "宗门武库"
+    }
+  ],
+  "techniques": [
+    {
+      "id": "ash_breath",
+      "name": "灰息诀",
+      "description": "以余烬调息，攻击与气血小幅提升。",
+      "quality": "玄品",
+      "school": "吐纳",
+      "rankMax": 5,
+      "passive": { "atkPct": 300, "hpPct": 200 },
+      "unlocksSkill": "ash_step",
+      "source": "河灯节兑换"
+    }
+  ],
+  "items": [
+    {
+      "id": "ash_dust",
+      "name": "灰烬粉",
+      "description": "撒出去能短暂遮蔽视线。",
+      "category": "battle",
+      "quality": "黄品",
+      "stackMax": 99,
+      "bind": true,
+      "useIn": ["battle"],
+      "effect": { "flee": true }
+    }
+  ],
+  "x-ext": {}
+}

@@ -1,0 +1,14 @@
+{
+  "name": "changsheng-studio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "长生渡官方机器人配套配置管理 APP：怪物、活动、装备、功法可视化 DIY",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "validate": "node packages/validator/cli.mjs packages/samples/*.json",
+    "validate:all": "node packages/validator/cli.mjs packages/samples/*.json packages/validator/fixtures/*.json",
+    "test": "node --test packages/validator/*.test.mjs"
+  },
+  "engines": { "node": ">=22.5.0" }
+}

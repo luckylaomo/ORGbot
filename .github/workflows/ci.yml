@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate-configs:
+    name: 校验配置包
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 校验器自测
+        run: npm test
+      - name: 校验示例配置包
+        run: npm run validate
+
+  build-android:
+    name: 构建 Android APK
+    runs-on: ubuntu-latest
+    needs: validate-configs
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      # 固定版本：项目用到 CardTheme/DialogTheme 与 withValues，
+      # 3.27.x 这组 API 稳定。升级前请先本地 flutter analyze。
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.3'
+          channel: stable
+          cache: true
+
+      # 仓库只提交 lib/ 与 pubspec，android/ 平台目录由这一步生成。
+      # flutter create 只补缺失的平台目录，不会覆盖 lib/ 里的代码。
+      - name: 生成 Android 平台目录
+        working-directory: apps/mobile
+        run: |
+          flutter create --platforms=android --org com.changsheng --project-name changsheng_studio .
+
+      - name: 安装依赖
+        working-directory: apps/mobile
+        run: flutter pub get
+
+      - name: 静态分析
+        working-directory: apps/mobile
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: 构建 release APK
+        working-directory: apps/mobile
+        run: flutter build apk --release --split-per-abi
+
+      - name: 整理产物
+        run: |
+          mkdir -p out
+          cp apps/mobile/build/app/outputs/flutter-apk/*.apk out/ || true
+          ls -lh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: changsheng-studio-apk
+          path: out/*.apk
+          if-no-files-found: error
+
+  release:
+    name: 发布 Release
+    runs-on: ubuntu-latest
+    needs: build-android
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: changsheng-studio-apk
+          path: out
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.apk
+          generate_release_notes: true

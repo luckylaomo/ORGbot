@@ -1,0 +1,76 @@
+{
+  "manifest": {
+    "id": "sample.monsters.ember-warden",
+    "name": "示例 · 烬河守卫",
+    "version": "1.0.0",
+    "schemaVersion": 1,
+    "author": "changsheng-studio",
+    "description": "演示怪物 DIY：属性、技能、AI 意图链与掉落表。",
+    "license": "MIT",
+    "priority": 50,
+    "tags": ["示例", "怪物"]
+  },
+  "skills": [
+    {
+      "id": "ember_slash",
+      "name": "烬斩",
+      "description": "挥出一道余烬，造成中等伤害并降低对方护甲。",
+      "quality": "玄品",
+      "act": "main",
+      "cost": 0,
+      "cd": 0,
+      "dmg": 120,
+      "target": "enemy"
+    },
+    {
+      "id": "cinder_guard",
+      "name": "灰烬护体",
+      "description": "以余烬裹身，获得一层护盾。",
+      "quality": "玄品",
+      "act": "main",
+      "cost": 1,
+      "cd": 2,
+      "effect": { "shield": 80 },
+      "target": "self"
+    }
+  ],
+  "items": [
+    {
+      "id": "ember_core",
+      "name": "烬核",
+      "description": "烬河守卫体内凝结的火种残核。",
+      "category": "material",
+      "quality": "玄品",
+      "stackMax": 99,
+      "bind": true,
+      "useIn": ["craft"]
+    }
+  ],
+  "monsters": [
+    {
+      "id": "ember_warden",
+      "name": "烬河守卫",
+      "description": "守在烬河桥头的铁甲残魂。",
+      "tier": "boss",
+      "stats": { "hp": 5200, "atk": 480, "def": 320, "spd": 90 },
+      "scaling": { "mode": "realm", "base": 3, "perStage": 0.08 },
+      "skills": ["ember_slash", "cinder_guard"],
+      "ai": {
+        "telegraph": true,
+        "interruptible": ["charge"],
+        "intents": [
+          { "id": "slash", "label": "烬斩", "skill": "ember_slash", "weight": 5, "text": "它抬起了断剑。" },
+          { "id": "charge", "label": "蓄势", "skill": "ember_slash", "weight": 3, "when": "turn % 3 == 0", "text": "余烬开始向剑锋汇聚。" },
+          { "id": "burst", "label": "烬爆", "skill": "ember_slash", "weight": 6, "after": "charge", "text": "蓄满的一击。" }
+        ]
+      },
+      "drops": [
+        { "item": "ember_core", "min": 1, "max": 2, "chance": 100 },
+        { "item": "equip_frag", "min": 1, "max": 1, "chance": 40, "pity": 6 },
+        { "item": "m_stage_引息", "min": 2, "max": 4, "chance": 100 }
+      ],
+      "spawn": { "scene": "烬河桥", "intervalMinutes": 180, "dailyLimit": 3 },
+      "x-ext": {}
+    }
+  ]
+}

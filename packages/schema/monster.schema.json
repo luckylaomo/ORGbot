@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://changsheng-studio.dev/schema/monster.schema.json",
+  "title": "怪物定义",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "tier", "stats"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "name": { "$ref": "common.schema.json#/$defs/displayName" },
+    "description": { "$ref": "common.schema.json#/$defs/description" },
+    "tier": {
+      "type": "string",
+      "enum": ["normal", "elite", "boss", "shura"],
+      "description": "普通 / 精英 / 首领 / 修罗。决定血量与攻击的基础倍率。"
+    },
+    "stats": { "$ref": "common.schema.json#/$defs/statBlock" },
+    "scaling": { "$ref": "common.schema.json#/$defs/scaling" },
+    "skills": {
+      "type": "array",
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "技能 id 列表，引用本包 skill.id 或内置技能 id。"
+    },
+    "ai": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "telegraph": {
+          "type": "boolean",
+          "default": true,
+          "description": "是否在回合开始时预告敌方意图。"
+        },
+        "interruptible": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "可被打断的意图 id 列表。"
+        },
+        "intents": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id"],
+            "properties": {
+              "id": { "$ref": "common.schema.json#/$defs/id" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 16 },
+              "skill": { "type": "string", "minLength": 1 },
+              "weight": { "type": "number", "minimum": 0, "maximum": 100, "default": 1 },
+              "when": {
+                "type": "string",
+                "maxLength": 160,
+                "description": "条件表达式（受限 DSL）：允许 turn、hpPct、phase、lastIntent、comboPending 与 % + - * / 比较和 and/or/not。"
+              },
+              "after": {
+                "type": "string",
+                "minLength": 1,
+                "description": "前置意图 id：本意图只能在指定意图之后出现。"
+              },
+              "text": { "type": "string", "maxLength": 160 }
+            }
+          }
+        }
+      }
+    },
+    "drops": {
+      "type": "array",
+      "maxItems": 24,
+      "items": { "$ref": "common.schema.json#/$defs/dropEntry" }
+    },
+    "spawn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scene": { "type": "string", "maxLength": 32 },
+        "intervalMinutes": { "type": "integer", "minimum": 0, "maximum": 10080 },
+        "dailyLimit": { "type": "integer", "minimum": 0, "maximum": 999 }
+      }
+    },
+    "x-ext": { "$ref": "common.schema.json#/$defs/xExt" }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://changsheng-studio.dev/schema/equipment.schema.json",
+  "title": "装备定义",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "slot", "quality"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "name": { "$ref": "common.schema.json#/$defs/displayName" },
+    "description": { "$ref": "common.schema.json#/$defs/description" },
+    "quality": { "$ref": "common.schema.json#/$defs/quality" },
+    "slot": {
+      "type": "string",
+      "enum": ["weapon", "armor", "bracer", "boots", "ring", "jade", "amulet", "helmet", "pants", "sub", "artifact"],
+      "description": "装备部位。sub 为副器，artifact 为本命法宝。"
+    },
+    "bonus": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "属性加成。atk/hp/def 为百分比（基点 300 表示 3%）。",
+      "properties": {
+        "atk": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "hp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "def": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "spd": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "crit": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "breakAtk": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "heal": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "shield": { "type": "integer", "minimum": 0, "maximum": 10000 }
+      }
+    },
+    "affixPool": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "string",
+        "enum": ["atk", "hp", "def", "spd", "crit", "breakAtk", "heal", "shield"]
+      },
+      "description": "可洗出的词条池。"
+    },
+    "maxEnhance": { "type": "integer", "minimum": 0, "maximum": 10, "default": 5 },
+    "realmMin": { "type": "integer", "minimum": 1, "maximum": 31, "default": 1 },
+    "source": { "type": "string", "maxLength": 60 },
+    "x-ext": { "$ref": "common.schema.json#/$defs/xExt" }
+  }
+}

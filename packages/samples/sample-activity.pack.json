@@ -1,0 +1,78 @@
+{
+  "manifest": {
+    "id": "sample.activity.lantern-festival",
+    "name": "示例 · 河灯节",
+    "version": "1.0.0",
+    "schemaVersion": 1,
+    "author": "changsheng-studio",
+    "description": "演示活动配置：时间窗、触发条件、三阶段流程、剧情分支与奖励。",
+    "license": "MIT",
+    "tags": ["示例", "活动"]
+  },
+  "items": [
+    {
+      "id": "lantern_token",
+      "name": "河灯签",
+      "description": "写着祈愿的纸灯签，可在河灯节兑换纪念物。",
+      "category": "material",
+      "quality": "黄品",
+      "stackMax": 999,
+      "bind": true,
+      "useIn": ["craft"]
+    }
+  ],
+  "activities": [
+    {
+      "id": "lantern_festival",
+      "name": "河灯节",
+      "description": "烬河沿岸点起河灯，为往生者引路。",
+      "window": {
+        "startAt": "2026-12-20T00:00:00+08:00",
+        "endAt": "2026-12-27T23:59:59+08:00",
+        "repeat": "none"
+      },
+      "trigger": { "kind": "firstLoginOfDay" },
+      "stages": [
+        {
+          "id": "stage_light",
+          "title": "第一步 · 点灯",
+          "story": "你从老船夫手里接过一盏河灯。灯芯很干，像等了很多年。",
+          "goal": "完成一次修炼",
+          "rewards": [{ "item": "lantern_token", "amount": 1 }]
+        },
+        {
+          "id": "stage_float",
+          "title": "第二步 · 放灯",
+          "story": "河面上漂着几十盏灯，有的还亮着，有的已经沉了。",
+          "goal": "完成一次副本",
+          "rewards": [{ "item": "lantern_token", "amount": 1 }]
+        },
+        {
+          "id": "stage_wish",
+          "title": "第三步 · 还愿",
+          "story": "灯漂远了。老船夫说，还愿的人不用说话。",
+          "goal": "累计获得 3 枚河灯签",
+          "rewards": [{ "item": "wudao_page", "amount": 1 }]
+        }
+      ],
+      "rewards": {
+        "participation": [{ "item": "huichun", "amount": 2 }],
+        "final": [{ "item": "lantern_token", "amount": 3 }]
+      },
+      "storyNodes": [
+        {
+          "id": "start",
+          "speaker": "老船夫",
+          "text": "灯要灭了。你要不要接着点？",
+          "options": [
+            { "label": "接过灯", "next": "accept" },
+            { "label": "先看看河", "next": "river" }
+          ]
+        },
+        { "id": "river", "speaker": "玄灯", "text": "河面上没有倒影。", "next": "start" },
+        { "id": "accept", "speaker": "老船夫", "text": "点吧。别回头看。" }
+      ],
+      "x-ext": {}
+    }
+  ]
+}

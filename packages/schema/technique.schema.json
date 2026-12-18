@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://changsheng-studio.dev/schema/technique.schema.json",
+  "title": "功法定义",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "school"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "name": { "$ref": "common.schema.json#/$defs/displayName" },
+    "description": { "$ref": "common.schema.json#/$defs/description" },
+    "quality": { "$ref": "common.schema.json#/$defs/quality" },
+    "school": {
+      "type": "string",
+      "enum": ["吐纳", "剑诀", "御火", "玄水", "护阵", "炼体", "符箓"],
+      "description": "功法流派。"
+    },
+    "rankMax": { "type": "integer", "minimum": 1, "maximum": 9, "default": 5 },
+    "passive": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "常驻加成，基点制（300 = 3%）。",
+      "properties": {
+        "atkPct": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "hpPct": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "defPct": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "mpBonus": { "type": "integer", "minimum": 0, "maximum": 5 }
+      }
+    },
+    "unlocksSkill": {
+      "type": "string",
+      "description": "修至 rankMax 时解锁的技能 id。"
+    },
+    "source": { "type": "string", "maxLength": 60 },
+    "x-ext": { "$ref": "common.schema.json#/$defs/xExt" }
+  }
+}

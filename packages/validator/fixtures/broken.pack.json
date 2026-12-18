@@ -1,0 +1,21 @@
+{
+  "manifest": {
+    "id": "bad.pack.demo",
+    "name": "故意写坏的示例",
+    "version": "1.0",
+    "schemaVersion": 1
+  },
+  "monsters": [
+    {
+      "id": "Bad_ID",
+      "name": "",
+      "tier": "legendary",
+      "stats": { "hp": 0, "atk": -5, "def": 10 },
+      "skills": ["not_exist_skill"],
+      "unknownField": true,
+      "drops": [
+        { "item": "no_such_item", "min": 5, "max": 2 }
+      ]
+    }
+  ]
+}

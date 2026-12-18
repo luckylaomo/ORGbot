@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://changsheng-studio.dev/schema/skill.schema.json",
+  "title": "技能定义",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "act"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "name": { "$ref": "common.schema.json#/$defs/displayName" },
+    "description": { "$ref": "common.schema.json#/$defs/description" },
+    "quality": { "$ref": "common.schema.json#/$defs/quality" },
+    "act": {
+      "type": "string",
+      "enum": ["main", "support", "passive"],
+      "description": "主行动 / 支援行动 / 被动。"
+    },
+    "cost": { "type": "integer", "minimum": 0, "maximum": 10, "default": 1 },
+    "cd": { "type": "integer", "minimum": 0, "maximum": 20, "default": 0 },
+    "dmg": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000,
+      "description": "伤害系数（百分点）。0 表示不造成直接伤害。"
+    },
+    "effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shield": { "type": "number", "minimum": 0, "maximum": 1000 },
+        "heal": { "type": "number", "minimum": 0, "maximum": 1000 },
+        "breakPrep": { "type": "number", "minimum": 0, "maximum": 100 },
+        "interrupt": { "type": "boolean", "default": false },
+        "teamDr": { "type": "number", "minimum": 0, "maximum": 100 },
+        "flee": { "type": "boolean", "default": false }
+      }
+    },
+    "target": {
+      "type": "string",
+      "enum": ["enemy", "self", "team"],
+      "default": "enemy"
+    },
+    "x-ext": { "$ref": "common.schema.json#/$defs/xExt" }
+  }
+}

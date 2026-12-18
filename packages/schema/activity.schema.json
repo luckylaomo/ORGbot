@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://changsheng-studio.dev/schema/activity.schema.json",
+  "title": "活动定义",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "trigger", "stages"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "name": { "$ref": "common.schema.json#/$defs/displayName" },
+    "description": { "$ref": "common.schema.json#/$defs/description" },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "startAt": { "type": "string", "format": "date-time", "description": "ISO 8601 起始时间。" },
+        "endAt": { "type": "string", "format": "date-time", "description": "ISO 8601 结束时间。" },
+        "repeat": { "type": "string", "enum": ["none", "daily", "weekly", "monthly"], "default": "none" }
+      }
+    },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["manual", "firstLoginOfDay", "afterDungeon", "reachRealm", "joinGroup"],
+          "description": "手动开启 / 每日首次 / 完成副本后 / 达到境界 / 入群。"
+        },
+        "value": { "type": "string", "maxLength": 64, "description": "条件参数，如境界数字或副本 id。" },
+        "expression": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "可选的条件表达式，与 kind 同时生效。"
+        }
+      }
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "story": { "type": "string", "maxLength": 1200, "description": "该阶段的剧情文本。" },
+          "goal": { "type": "string", "maxLength": 120, "description": "完成条件描述。" },
+          "goalExpression": { "type": "string", "maxLength": 160 },
+          "rewards": {
+            "type": "array",
+            "maxItems": 16,
+            "items": { "$ref": "common.schema.json#/$defs/rewardEntry" }
+          }
+        }
+      }
+    },
+    "rewards": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "participation": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "$ref": "common.schema.json#/$defs/rewardEntry" }
+        },
+        "final": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "$ref": "common.schema.json#/$defs/rewardEntry" }
+        }
+      }
+    },
+    "storyNodes": {
+      "type": "array",
+      "maxItems": 40,
+      "description": "剧情节点图。next 指向另一个节点的 id，形成分支。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "text"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "speaker": { "type": "string", "maxLength": 16 },
+          "text": { "type": "string", "maxLength": 800 },
+          "next": { "type": "string" },
+          "options": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["label"],
+              "properties": {
+                "label": { "type": "string", "minLength": 1, "maxLength": 16 },
+                "next": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "x-ext": { "$ref": "common.schema.json#/$defs/xExt" }
+  }
+}

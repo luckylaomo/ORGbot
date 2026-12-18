@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://changsheng-studio.dev/schema/pack.schema.json",
+  "title": "配置包",
+  "description": "一个可导入导出的完整内容单元。社区分享以本文件为入口。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifest"],
+  "properties": {
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "version", "schemaVersion"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]{2,63}$",
+          "description": "全局唯一包 id，建议使用作者名.内容名 形式。"
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+        "schemaVersion": { "type": "integer", "minimum": 1, "maximum": 99 },
+        "author": { "type": "string", "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 400 },
+        "license": { "type": "string", "maxLength": 24, "default": "MIT" },
+        "homepage": { "type": "string", "maxLength": 200 },
+        "requires": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "game": { "type": "string", "maxLength": 32, "description": "兼容的游戏版本范围，如 >=0.2.0。" }
+          }
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 50,
+          "description": "多个包冲突时的覆盖优先级，数值大的覆盖小的。"
+        },
+        "tags": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "type": "string", "maxLength": 16 }
+        }
+      }
+    },
+    "monsters": {
+      "type": "array",
+      "maxItems": 200,
+      "items": { "$ref": "monster.schema.json" }
+    },
+    "skills": {
+      "type": "array",
+      "maxItems": 200,
+      "items": { "$ref": "skill.schema.json" }
+    },
+    "equipments": {
+      "type": "array",
+      "maxItems": 200,
+      "items": { "$ref": "equipment.schema.json" }
+    },
+    "techniques": {
+      "type": "array",
+      "maxItems": 200,
+      "items": { "$ref": "technique.schema.json" }
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 300,
+      "items": { "$ref": "item.schema.json" }
+    },
+    "activities": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "activity.schema.json" }
+    },
+    "dropTables": {
+      "type": "array",
+      "maxItems": 100,
+      "description": "可复用的掉落表，供怪物通过 drops 引用。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "entries"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "name": { "type": "string", "maxLength": 24 },
+          "entries": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 40,
+            "items": { "$ref": "common.schema.json#/$defs/dropEntry" }
+          }
+        }
+      }
+    },
+    "x-ext": { "$ref": "common.schema.json#/$defs/xExt" }
+  }
+}

@@ -1,0 +1,19 @@
+name: changsheng_studio
+description: 长生渡官方机器人配套配置管理 APP —— 可视化 DIY 怪物、活动、装备、功法并下发。
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  path_provider: ^2.1.3
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
