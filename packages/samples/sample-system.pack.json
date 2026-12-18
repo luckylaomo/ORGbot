@@ -1,0 +1,74 @@
+{
+  "manifest": {
+    "id": "sample.system.realms",
+    "name": "示例 · 境界与商店",
+    "version": "1.0.0",
+    "schemaVersion": 1,
+    "author": "changsheng-studio",
+    "description": "演示境界曲线与商店货架这两类系统配置。",
+    "license": "MIT",
+    "tags": [
+      "示例",
+      "系统配置"
+    ]
+  },
+  "realms": [
+    {
+      "realm": 1,
+      "name": "引气",
+      "expNeed": "1200",
+      "hpBase": 145,
+      "atkBase": 16,
+      "defBase": 9,
+      "breakthroughPct": 100,
+      "unlock": "开启秘境"
+    },
+    {
+      "realm": 2,
+      "name": "凝气",
+      "expNeed": "1860",
+      "hpBase": 190,
+      "atkBase": 22,
+      "defBase": 13,
+      "breakthroughPct": 100
+    },
+    {
+      "realm": 3,
+      "name": "筑基",
+      "expNeed": "2883",
+      "hpBase": 235,
+      "atkBase": 28,
+      "defBase": 17,
+      "breakthroughPct": 100
+    }
+  ],
+  "shop": [
+    {
+      "id": "shop_mat",
+      "item": "m_base_引息",
+      "name": "引息灵材",
+      "price": 120,
+      "currency": "stones",
+      "period": "daily",
+      "periodLimit": 5
+    },
+    {
+      "id": "shop_potion",
+      "item": "huichun",
+      "name": "回春符",
+      "price": 300,
+      "currency": "stones",
+      "period": "daily",
+      "periodLimit": 3
+    },
+    {
+      "id": "shop_page",
+      "item": "wudao_page",
+      "name": "悟道页",
+      "price": 800,
+      "currency": "honor",
+      "period": "weekly",
+      "periodLimit": 1
+    }
+  ]
+}

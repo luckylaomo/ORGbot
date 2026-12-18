@@ -1099,6 +1099,139 @@ class PackManifest {
       );
 }
 
+/// 境界定义（系统配置，全局只有一份）。
+///
+/// 与怪物这类"可以有很多个"的列表不同，境界是单例配置：31 个境界固定顺序，
+/// 玩家改的是每一境的数值曲线，而不是增删境界。
+class RealmDef {
+  int realm;
+  String name;
+  String expNeed; // BigInt 字符串，超出 JS 安全整数范围
+  int hpBase;
+  int atkBase;
+  int defBase;
+  int breakthroughPct;
+  String unlock;
+
+  RealmDef({
+    this.realm = 1,
+    this.name = '',
+    this.expNeed = '0',
+    this.hpBase = 100,
+    this.atkBase = 10,
+    this.defBase = 5,
+    this.breakthroughPct = 100,
+    this.unlock = '',
+  });
+
+  factory RealmDef.fromJson(Map<String, dynamic> j) => RealmDef(
+        realm: _asInt(j['realm'], 1),
+        name: _asString(j['name'], ''),
+        expNeed: _asString(j['expNeed'], '0'),
+        hpBase: _asInt(j['hpBase'], 100),
+        atkBase: _asInt(j['atkBase'], 10),
+        defBase: _asInt(j['defBase'], 5),
+        breakthroughPct: _asInt(j['breakthroughPct'], 100),
+        unlock: _asString(j['unlock'], ''),
+      );
+
+  Map<String, dynamic> toJson() => _compact({
+        'realm': realm,
+        'name': name,
+        'expNeed': expNeed,
+        'hpBase': hpBase,
+        'atkBase': atkBase,
+        'defBase': defBase,
+        'breakthroughPct': breakthroughPct,
+        'unlock': unlock.isEmpty ? null : unlock,
+      })! as Map<String, dynamic>;
+
+  RealmDef copy() => RealmDef(
+        realm: realm,
+        name: name,
+        expNeed: expNeed,
+        hpBase: hpBase,
+        atkBase: atkBase,
+        defBase: defBase,
+        breakthroughPct: breakthroughPct,
+        unlock: unlock,
+      );
+}
+
+/// 商店条目（系统配置）。
+class ShopEntry {
+  String id;
+  String item;
+  String name;
+  int price;
+  String currency;
+  String period;
+  int periodLimit;
+  String note;
+
+  ShopEntry({
+    this.id = '',
+    this.item = '',
+    this.name = '',
+    this.price = 0,
+    this.currency = 'stones',
+    this.period = 'daily',
+    this.periodLimit = 0,
+    this.note = '',
+  });
+
+  factory ShopEntry.fromJson(Map<String, dynamic> j) => ShopEntry(
+        id: _asString(j['id'], ''),
+        item: _asString(j['item'], ''),
+        name: _asString(j['name'], ''),
+        price: _asInt(j['price'], 0),
+        currency: _asString(j['currency'], 'stones'),
+        period: _asString(j['period'], 'daily'),
+        periodLimit: _asInt(j['periodLimit'], 0),
+        note: _asString(j['note'], ''),
+      );
+
+  Map<String, dynamic> toJson() => _compact({
+        'id': id,
+        'item': item,
+        'name': name,
+        'price': price,
+        'currency': currency,
+        'period': period,
+        'periodLimit': periodLimit,
+        'note': note.isEmpty ? null : note,
+      })! as Map<String, dynamic>;
+
+  ShopEntry copy() => ShopEntry(
+        id: id,
+        item: item,
+        name: name,
+        price: price,
+        currency: currency,
+        period: period,
+        periodLimit: periodLimit,
+        note: note,
+      );
+
+  static const Map<String, String> currencyLabels = {
+    'stones': '灵石',
+    'honor': '功勋',
+    'season': '季节点',
+    'frag': '碎片',
+  };
+
+  String get currencyLabel => currencyLabels[currency] ?? currency;
+
+  static const Map<String, String> periodLabels = {
+    'none': '不限',
+    'daily': '每日',
+    'weekly': '每周',
+    'monthly': '每月',
+  };
+
+  String get periodLabel => periodLabels[period] ?? period;
+}
+
 class Pack {
   PackManifest manifest;
   List<Monster> monsters;
@@ -1108,6 +1241,8 @@ class Pack {
   List<GameItem> items;
   List<Activity> activities;
   List<DropTable> dropTables;
+  List<RealmDef> realms;
+  List<ShopEntry> shop;
   Map<String, dynamic> xExt;
 
   Pack({
@@ -1119,6 +1254,8 @@ class Pack {
     List<GameItem>? items,
     List<Activity>? activities,
     List<DropTable>? dropTables,
+    List<RealmDef>? realms,
+    List<ShopEntry>? shop,
     Map<String, dynamic>? xExt,
   })  : manifest = manifest ?? PackManifest(),
         monsters = monsters ?? <Monster>[],
@@ -1128,6 +1265,8 @@ class Pack {
         items = items ?? <GameItem>[],
         activities = activities ?? <Activity>[],
         dropTables = dropTables ?? <DropTable>[],
+        realms = realms ?? <RealmDef>[],
+        shop = shop ?? <ShopEntry>[],
         xExt = xExt ?? <String, dynamic>{};
 
   factory Pack.fromJson(Map<String, dynamic> j) => Pack(
@@ -1139,6 +1278,8 @@ class Pack {
         items: _asMapList(j['items']).map(GameItem.fromJson).toList(),
         activities: _asMapList(j['activities']).map(Activity.fromJson).toList(),
         dropTables: _asMapList(j['dropTables']).map(DropTable.fromJson).toList(),
+        realms: _asMapList(j['realms']).map(RealmDef.fromJson).toList(),
+        shop: _asMapList(j['shop']).map(ShopEntry.fromJson).toList(),
         xExt: _asMap(j['x-ext']),
       );
 
@@ -1151,6 +1292,8 @@ class Pack {
         if (items.isNotEmpty) 'items': items.map((e) => e.toJson()).toList(),
         if (activities.isNotEmpty) 'activities': activities.map((e) => e.toJson()).toList(),
         if (dropTables.isNotEmpty) 'dropTables': dropTables.map((e) => e.toJson()).toList(),
+        if (realms.isNotEmpty) 'realms': realms.map((e) => e.toJson()).toList(),
+        if (shop.isNotEmpty) 'shop': shop.map((e) => e.toJson()).toList(),
         if (xExt.isNotEmpty) 'x-ext': xExt,
       };
 
@@ -1163,6 +1306,8 @@ class Pack {
         items: items.map((e) => e.copy()).toList(),
         activities: activities.map((e) => e.copy()).toList(),
         dropTables: dropTables.map((e) => e.copy()).toList(),
+        realms: realms.map((e) => e.copy()).toList(),
+        shop: shop.map((e) => e.copy()).toList(),
         xExt: Map<String, dynamic>.from(xExt),
       );
 
@@ -1173,7 +1318,9 @@ class Pack {
       techniques.length +
       items.length +
       activities.length +
-      dropTables.length;
+      dropTables.length +
+      realms.length +
+      shop.length;
 
   String get summary =>
       '${monsters.length} 怪物 · ${activities.length} 活动 · ${items.length} 道具';

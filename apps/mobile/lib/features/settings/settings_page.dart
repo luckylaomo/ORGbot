@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+import '../../data/models.dart';
 import '../../data/store.dart';
 import '../../widgets/common.dart';
 
@@ -141,7 +142,7 @@ class SettingsPage extends StatelessWidget {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('schemaVersion'),
-                    trailing: Text('${kSchemaVersionForUi}'),
+                    trailing: Text('$kSchemaVersion'),
                   ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -168,6 +169,3 @@ class SettingsPage extends StatelessWidget {
     );
   }
 }
-
-/// 从 models 暴露给 UI 的 schema 版本号（避免 UI 直接依赖整包 models）。
-const int kSchemaVersionForUi = 1;

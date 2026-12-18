@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../data/store.dart';
 import '../features/library/library_page.dart';
+import '../features/templates/template_gallery.dart';
 import '../features/packs/packs_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/sync/sync_page.dart';
@@ -22,6 +24,25 @@ class _HomeShellState extends State<HomeShell> {
     SyncPage(),
     SettingsPage(),
   ];
+
+  bool _onboarded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // 首次启动（一个包都没有）直接进模板库，避免空白首屏。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final store = PackStore.instance;
+      if (store.ready && store.packs.isEmpty && !_onboarded) {
+        _onboarded = true;
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const TemplateGalleryPage(asRoot: true),
+          ),
+        );
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

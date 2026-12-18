@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/store.dart';
 import '../../widgets/common.dart';
+import '../templates/template_gallery.dart';
 import 'import_sheet.dart';
 import 'pack_detail_page.dart';
 
@@ -35,14 +36,19 @@ class _PacksPageState extends State<PacksPage> {
         title: const Text('配置包'),
         actions: <Widget>[
           IconButton(
-            tooltip: '导入配置包',
+            tooltip: '模板库',
+            icon: const Icon(Icons.dashboard_customize_outlined),
+            onPressed: () => _openTemplates(context),
+          ),
+          IconButton(
+            tooltip: '导入 JSON',
             icon: const Icon(Icons.file_download_outlined),
             onPressed: () => ImportSheet.show(context),
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _createPack,
+        onPressed: () => _openTemplates(context),
         icon: const Icon(Icons.add),
         label: const Text('新建'),
       ),
@@ -95,16 +101,16 @@ class _PacksPageState extends State<PacksPage> {
                   Padding(
                     padding: const EdgeInsets.only(top: T.s8),
                     child: EmptyState(
-                      icon: Icons.layers_outlined,
-                      title: _query.isEmpty ? '还没有配置包' : '没有匹配的配置包',
+                      icon: Icons.auto_awesome_outlined,
+                      title: _query.isEmpty ? '从一个模板开始' : '没有匹配的配置包',
                       message: _query.isEmpty
-                          ? '新建一个包，或从示例包导入开始。\n包就是一份可分享的 JSON。'
+                          ? '内置境界、怪物、装备、功法、技能、活动、商店七类模板。\n选一个复制成自己的，直接改数值，不需要写 JSON。'
                           : '换个关键词试试。',
                       action: _query.isEmpty
-                          ? FilledButton.tonalIcon(
-                              onPressed: () => ImportSheet.show(context, sampleFirst: true),
-                              icon: const Icon(Icons.auto_awesome, size: 18),
-                              label: const Text('导入示例包'),
+                          ? FilledButton.icon(
+                              onPressed: () => _openTemplates(context),
+                              icon: const Icon(Icons.dashboard_customize_outlined, size: 18),
+                              label: const Text('浏览模板库'),
                             )
                           : null,
                     ),
@@ -119,6 +125,12 @@ class _PacksPageState extends State<PacksPage> {
           );
         },
       ),
+    );
+  }
+
+  void _openTemplates(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const TemplateGalleryPage()),
     );
   }
 

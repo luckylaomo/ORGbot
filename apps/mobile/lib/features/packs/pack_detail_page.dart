@@ -7,7 +7,10 @@ import '../../data/store.dart';
 import '../../data/validator.dart';
 import '../../widgets/common.dart';
 import '../activity/activity_editor_page.dart';
+import '../../data/registry.dart';
+import '../library/entity_list_page.dart';
 import '../monster/monster_editor_page.dart';
+import '../templates/template_gallery.dart';
 import '../preview/preview_page.dart';
 
 /// 单个配置包的详情：内容分区、元数据、推送与版本历史。
@@ -62,7 +65,21 @@ class _PackDetailPageState extends State<PackDetailPage> {
             children: <Widget>[
               _Header(pack: pack, issueCount: issues.length, onShowIssues: () => _showIssues(issues)),
               const SizedBox(height: T.s4),
-              _ContentSection(pack: pack),
+              _EntitySection(
+                title: '内容',
+                icon: Icons.widgets_outlined,
+                pack: pack,
+                entries: kContentEntities,
+                onOpen: (entry) => _openEntity(pack, entry),
+              ),
+              const SizedBox(height: T.s4),
+              _EntitySection(
+                title: '系统配置',
+                icon: Icons.settings_suggest_outlined,
+                pack: pack,
+                entries: kSystemEntities,
+                onOpen: (entry) => _openEntity(pack, entry),
+              ),
               const SizedBox(height: T.s4),
               _MetaSection(pack: pack),
               const SizedBox(height: T.s4),
@@ -76,6 +93,101 @@ class _PackDetailPageState extends State<PackDetailPage> {
         );
       },
     );
+  }
+
+  void _openEntity(Pack pack, EntityRegistryEntry entry) {
+    switch (entry.key) {
+      case 'monsters':
+        if (pack.monsters.isEmpty) {
+          _addMonster(pack);
+        } else {
+          Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => MonsterEditorPage(packId: pack.manifest.id, monsterIndex: 0),
+          ));
+        }
+      case 'activities':
+        if (pack.activities.isEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('还没有活动，先新建一个')),
+          );
+        } else {
+          Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => ActivityEditorPage(packId: pack.manifest.id, activityIndex: 0),
+          ));
+        }
+      case 'equipments':
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => EntityListPage<Equipment>(
+            packId: pack.manifest.id,
+            kind: equipmentKind,
+            title: '装备',
+            emptyHint: '装备决定属性加成与词条池，先建一件武器试试。',
+          ),
+        ));
+      case 'techniques':
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => EntityListPage<Technique>(
+            packId: pack.manifest.id,
+            kind: techniqueKind,
+            title: '功法',
+            emptyHint: '功法提供常驻加成，按流派区分。',
+          ),
+        ));
+      case 'skills':
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => EntityListPage<Skill>(
+            packId: pack.manifest.id,
+            kind: skillKind,
+            title: '技能',
+            emptyHint: '技能是战斗中的行动，怪物和玩家都用它。',
+          ),
+        ));
+      case 'items':
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => EntityListPage<GameItem>(
+            packId: pack.manifest.id,
+            kind: itemKind,
+            title: '道具',
+            emptyHint: '材料、消耗品、战斗道具都在这里定义。',
+          ),
+        ));
+      case 'dropTables':
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => EntityListPage<DropTable>(
+            packId: pack.manifest.id,
+            kind: dropTableKind,
+            title: '掉落表',
+            emptyHint: '可复用的掉落配置，供怪物引用。',
+          ),
+        ));
+      case 'realms':
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => EntityListPage<RealmDef>(
+            packId: pack.manifest.id,
+            kind: realmKind,
+            title: '境界体系',
+            emptyHint: '还没有境界配置。可以从模板库导入「境界体系」模板。',
+          ),
+        ));
+      case 'shop':
+        Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => EntityListPage<ShopEntry>(
+            packId: pack.manifest.id,
+            kind: shopKind,
+            title: '商店定价',
+            emptyHint: '还没有商品。可以从模板库导入「商店定价」模板。',
+          ),
+        ));
+    }
+  }
+
+  Future<void> _addMonster(Pack pack) async {
+    pack.monsters.add(Monster(id: 'monster_${pack.monsters.length + 1}', name: '新怪物'));
+    await _store.save(pack);
+    if (!mounted) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => MonsterEditorPage(packId: pack.manifest.id, monsterIndex: 0),
+    ));
   }
 
   Future<void> _export(Pack pack) async {
@@ -343,142 +455,52 @@ class _StatChip extends StatelessWidget {
   }
 }
 
-class _ContentSection extends StatelessWidget {
-  final Pack pack;
-
-  const _ContentSection({required this.pack});
-
-  @override
-  Widget build(BuildContext context) {
-    return SectionCard(
-      title: '内容',
-      icon: Icons.widgets_outlined,
-      children: <Widget>[
-        _Row(
-          icon: Icons.cruelty_free_outlined,
-          label: '怪物',
-          count: pack.monsters.length,
-          onTap: () => _openMonsters(context),
-        ),
-        _Row(
-          icon: Icons.event_outlined,
-          label: '活动',
-          count: pack.activities.length,
-          onTap: () => _openActivities(context),
-        ),
-        _Row(
-          icon: Icons.shield_outlined,
-          label: '装备',
-          count: pack.equipments.length,
-          onTap: () => _notYet(context, '装备编辑'),
-        ),
-        _Row(
-          icon: Icons.menu_book_outlined,
-          label: '功法',
-          count: pack.techniques.length,
-          onTap: () => _notYet(context, '功法编辑'),
-        ),
-        _Row(
-          icon: Icons.auto_awesome_outlined,
-          label: '技能',
-          count: pack.skills.length,
-          onTap: () => _notYet(context, '技能编辑'),
-        ),
-        _Row(
-          icon: Icons.inventory_2_outlined,
-          label: '道具',
-          count: pack.items.length,
-          onTap: () => _notYet(context, '道具编辑'),
-        ),
-      ],
-    );
-  }
-
-  void _openMonsters(BuildContext context) {
-    if (pack.monsters.isEmpty) {
-      _addMonster(context);
-      return;
-    }
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => MonsterEditorPage(packId: pack.manifest.id, monsterIndex: 0),
-      ),
-    );
-  }
-
-  Future<void> _addMonster(BuildContext context) async {
-    final pack = this.pack;
-    final monster = Monster(id: 'monster_${pack.monsters.length + 1}', name: '新怪物');
-    pack.monsters.add(monster);
-    await PackStore.instance.save(pack);
-    if (!context.mounted) return;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => MonsterEditorPage(
-          packId: pack.manifest.id,
-          monsterIndex: pack.monsters.length - 1,
-        ),
-      ),
-    );
-  }
-
-  void _openActivities(BuildContext context) {
-    if (pack.activities.isEmpty) {
-      _notYet(context, '活动（先新建一个）');
-      return;
-    }
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ActivityEditorPage(packId: pack.manifest.id, activityIndex: 0),
-      ),
-    );
-  }
-
-  void _notYet(BuildContext context, String what) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$what 编辑器正在迁移到新结构，当前版本先支持怪物与活动。')),
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
+class _EntitySection extends StatelessWidget {
+  final String title;
   final IconData icon;
-  final String label;
-  final int count;
-  final VoidCallback onTap;
+  final Pack pack;
+  final List<EntityRegistryEntry> entries;
+  final void Function(EntityRegistryEntry entry) onOpen;
 
-  const _Row({
+  const _EntitySection({
+    required this.title,
     required this.icon,
-    required this.label,
-    required this.count,
-    required this.onTap,
+    required this.pack,
+    required this.entries,
+    required this.onOpen,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
-      title: Text(label, style: theme.textTheme.bodyLarge),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(
-            '$count',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+    return SectionCard(
+      title: title,
+      icon: icon,
+      children: <Widget>[
+        for (final entry in entries)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(entry.icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
+            title: Text(entry.label, style: theme.textTheme.bodyLarge),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  '${entry.countOf(pack)}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: T.s1),
+                Icon(Icons.chevron_right, size: 18, color: theme.colorScheme.onSurfaceVariant),
+              ],
             ),
+            onTap: () => onOpen(entry),
           ),
-          const SizedBox(width: T.s1),
-          Icon(Icons.chevron_right, size: 18, color: theme.colorScheme.onSurfaceVariant),
-        ],
-      ),
-      onTap: onTap,
+      ],
     );
   }
 }
-
 class _MetaSection extends StatelessWidget {
   final Pack pack;
 

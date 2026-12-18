@@ -166,6 +166,35 @@ class PackValidator {
       if (it.stackMax < 1 || it.stackMax > 99999) _add('/items/$i/stackMax', '堆叠上限需在 1-99999');
     }
 
+    for (var i = 0; i < p.realms.length; i++) {
+      final r = p.realms[i];
+      if (r.realm < 1 || r.realm > 31) _add('/realms/$i/realm', '境界序号需在 1-31 之间');
+      if (r.name.trim().isEmpty) _add('/realms/$i/name', '境界名不能为空');
+      if (!RegExp(r'^\d+$').hasMatch(r.expNeed)) {
+        _add('/realms/$i/expNeed', '修为需求必须是非负整数字符串');
+      }
+      if (r.hpBase < 1) _add('/realms/$i/hpBase', '基础气血至少为 1');
+      if (r.atkBase < 0) _add('/realms/$i/atkBase', '基础攻击不能为负');
+      if (r.defBase < 0) _add('/realms/$i/defBase', '基础防御不能为负');
+      if (r.breakthroughPct < 0 || r.breakthroughPct > 100) {
+        _add('/realms/$i/breakthroughPct', '突破成功率需在 0-100 之间');
+      }
+    }
+
+    for (var i = 0; i < p.shop.length; i++) {
+      final sh = p.shop[i];
+      _checkId('/shop/$i/id', sh.id);
+      if (sh.item.trim().isEmpty) _add('/shop/$i/item', '必须指定发放物品');
+      if (sh.price < 0) _add('/shop/$i/price', '价格不能为负');
+      if (!ShopEntry.currencyLabels.containsKey(sh.currency)) {
+        _add('/shop/$i/currency', '未知货币 "${sh.currency}"');
+      }
+      if (!ShopEntry.periodLabels.containsKey(sh.period)) {
+        _add('/shop/$i/period', '未知限购周期 "${sh.period}"');
+      }
+      if (sh.periodLimit < 0) _add('/shop/$i/periodLimit', '限购数量不能为负');
+    }
+
     for (var i = 0; i < p.activities.length; i++) {
       final a = p.activities[i];
       _checkId('/activities/$i/id', a.id);
@@ -208,6 +237,24 @@ class PackValidator {
     claim(p.activities.map((e) => e.id).toList(), 'activities');
     claim(p.dropTables.map((e) => e.id).toList(), 'dropTables');
 
+    // 境界序号必须唯一，否则加载时后一个会覆盖前一个。
+    final realmSeen = <int, int>{};
+    for (var i = 0; i < p.realms.length; i++) {
+      final n = p.realms[i].realm;
+      if (realmSeen.containsKey(n)) {
+        _add('/realms/$i/realm', '境界序号 $n 与第 ${realmSeen[n]} 项重复');
+      } else {
+        realmSeen[n] = i;
+      }
+    }
+
+    for (var i = 0; i < p.shop.length; i++) {
+      final sh = p.shop[i];
+      if (sh.item.isNotEmpty && !itemExists(sh.item)) {
+        _add('/shop/$i/item', '商品发放的物品 "${sh.item}" 不存在');
+      }
+    }
+
     for (var i = 0; i < p.monsters.length; i++) {
       final m = p.monsters[i];
       for (var j = 0; j < m.skills.length; j++) {
@@ -238,6 +285,35 @@ class PackValidator {
           }
         }
       }
+    }
+
+    for (var i = 0; i < p.realms.length; i++) {
+      final r = p.realms[i];
+      if (r.realm < 1 || r.realm > 31) _add('/realms/$i/realm', '境界序号需在 1-31 之间');
+      if (r.name.trim().isEmpty) _add('/realms/$i/name', '境界名不能为空');
+      if (!RegExp(r'^\d+$').hasMatch(r.expNeed)) {
+        _add('/realms/$i/expNeed', '修为需求必须是非负整数字符串');
+      }
+      if (r.hpBase < 1) _add('/realms/$i/hpBase', '基础气血至少为 1');
+      if (r.atkBase < 0) _add('/realms/$i/atkBase', '基础攻击不能为负');
+      if (r.defBase < 0) _add('/realms/$i/defBase', '基础防御不能为负');
+      if (r.breakthroughPct < 0 || r.breakthroughPct > 100) {
+        _add('/realms/$i/breakthroughPct', '突破成功率需在 0-100 之间');
+      }
+    }
+
+    for (var i = 0; i < p.shop.length; i++) {
+      final sh = p.shop[i];
+      _checkId('/shop/$i/id', sh.id);
+      if (sh.item.trim().isEmpty) _add('/shop/$i/item', '必须指定发放物品');
+      if (sh.price < 0) _add('/shop/$i/price', '价格不能为负');
+      if (!ShopEntry.currencyLabels.containsKey(sh.currency)) {
+        _add('/shop/$i/currency', '未知货币 "${sh.currency}"');
+      }
+      if (!ShopEntry.periodLabels.containsKey(sh.period)) {
+        _add('/shop/$i/period', '未知限购周期 "${sh.period}"');
+      }
+      if (sh.periodLimit < 0) _add('/shop/$i/periodLimit', '限购数量不能为负');
     }
 
     for (var i = 0; i < p.activities.length; i++) {

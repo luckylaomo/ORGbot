@@ -95,6 +95,50 @@
         }
       }
     },
+    "realms": {
+      "type": "array",
+      "maxItems": 31,
+      "description": "境界体系（系统配置，全局单例）。按 realm 序号唯一。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["realm", "name", "expNeed"],
+        "properties": {
+          "realm": { "type": "integer", "minimum": 1, "maximum": 31 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 16 },
+          "expNeed": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "description": "修为需求，用字符串存以免超过 2^53 丢精度。"
+          },
+          "hpBase": { "type": "integer", "minimum": 1 },
+          "atkBase": { "type": "integer", "minimum": 0 },
+          "defBase": { "type": "integer", "minimum": 0 },
+          "breakthroughPct": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "unlock": { "type": "string", "maxLength": 60 }
+        }
+      }
+    },
+    "shop": {
+      "type": "array",
+      "maxItems": 200,
+      "description": "商店货架（系统配置）。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "item", "price"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "item": { "$ref": "common.schema.json#/$defs/itemRef" },
+          "name": { "type": "string", "maxLength": 24 },
+          "price": { "type": "integer", "minimum": 0 },
+          "currency": { "type": "string", "enum": ["stones", "honor", "season", "frag"] },
+          "period": { "type": "string", "enum": ["none", "daily", "weekly", "monthly"] },
+          "periodLimit": { "type": "integer", "minimum": 0, "maximum": 999 },
+          "note": { "type": "string", "maxLength": 120 }
+        }
+      }
+    },
     "x-ext": { "$ref": "common.schema.json#/$defs/xExt" }
   }
 }
