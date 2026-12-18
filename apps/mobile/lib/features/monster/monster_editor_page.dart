@@ -89,20 +89,20 @@ class _MonsterEditorPageState extends State<MonsterEditorPage> {
         ),
         bottomNavigationBar: BottomActionBar(dirty: _dirty, onSave: _save),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(T.s4, T.s2, T.s4, T.s4),
+          padding: const EdgeInsets.fromLTRB(D.s4, D.s2, D.s4, D.s4),
           children: <Widget>[
             IssueChip(issueCount: mine.length),
-            const SizedBox(height: T.s3),
+            const SizedBox(height: D.s3),
             _basicSection(),
-            const SizedBox(height: T.s3),
+            const SizedBox(height: D.s3),
             _statsSection(),
-            const SizedBox(height: T.s3),
+            const SizedBox(height: D.s3),
             _skillsSection(),
-            const SizedBox(height: T.s3),
+            const SizedBox(height: D.s3),
             _aiSection(),
-            const SizedBox(height: T.s3),
+            const SizedBox(height: D.s3),
             _dropSection(),
-            const SizedBox(height: T.s3),
+            const SizedBox(height: D.s3),
             _spawnSection(),
           ],
         ),
@@ -180,7 +180,7 @@ class _MonsterEditorPageState extends State<MonsterEditorPage> {
           _statField('攻击', _draft.stats.atk, (v) => _touch(() => _draft.stats.atk = v)),
           _statField('防御', _draft.stats.def, (v) => _touch(() => _draft.stats.def = v)),
           _statField('速度', _draft.stats.spd, (v) => _touch(() => _draft.stats.spd = v)),
-          const SizedBox(height: T.s2),
+          const SizedBox(height: D.s2),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: _draft.scaling != null,
@@ -245,7 +245,7 @@ class _MonsterEditorPageState extends State<MonsterEditorPage> {
       children: <Widget>[
         if (_draft.skills.isEmpty)
           Padding(
-            padding: const EdgeInsets.only(bottom: T.s2),
+            padding: const EdgeInsets.only(bottom: D.s2),
             child: Text(
               '还没有技能。怪物会退化为普通攻击。',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -255,8 +255,8 @@ class _MonsterEditorPageState extends State<MonsterEditorPage> {
           )
         else
           Wrap(
-            spacing: T.s2,
-            runSpacing: T.s2,
+            spacing: D.s2,
+            runSpacing: D.s2,
             children: _draft.skills
                 .map((id) => InputChip(
                       label: Text(_skillLabel(id, available)),
@@ -264,7 +264,7 @@ class _MonsterEditorPageState extends State<MonsterEditorPage> {
                     ))
                 .toList(),
           ),
-        const SizedBox(height: T.s2),
+        const SizedBox(height: D.s2),
         Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton.icon(
@@ -303,7 +303,7 @@ class _MonsterEditorPageState extends State<MonsterEditorPage> {
             shrinkWrap: true,
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.all(T.s4),
+                padding: const EdgeInsets.all(D.s4),
                 child: Text('选择技能', style: Theme.of(ctx).textTheme.titleMedium),
               ),
               ...available.map((s) => ListTile(
@@ -342,15 +342,15 @@ class _MonsterEditorPageState extends State<MonsterEditorPage> {
             subtitle: const Text('关闭后玩家看不到下一步動作'),
             onChanged: (v) => _touch(() => ai.telegraph = v),
           ),
-          const SizedBox(height: T.s2),
+          const SizedBox(height: D.s2),
           ...ai.intents.asMap().entries.map((e) {
             final i = e.key;
             final intent = e.value;
             return Card(
-              margin: const EdgeInsets.only(bottom: T.s2),
+              margin: const EdgeInsets.only(bottom: D.s2),
               color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
               child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: T.s3, vertical: T.s1),
+                contentPadding: const EdgeInsets.symmetric(horizontal: D.s3, vertical: D.s1),
                 title: Text(intent.label.isEmpty ? intent.id : intent.label),
                 subtitle: Text(
                   [
@@ -496,10 +496,10 @@ class _MonsterEditorPageState extends State<MonsterEditorPage> {
           final i = e.key;
           final d = e.value;
           return Card(
-            margin: const EdgeInsets.only(bottom: T.s2),
+            margin: const EdgeInsets.only(bottom: D.s2),
             color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
             child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: T.s3, vertical: T.s1),
+              contentPadding: const EdgeInsets.symmetric(horizontal: D.s3, vertical: D.s1),
               title: Text(d.item),
               subtitle: Text(
                 '${d.min}~${d.max} 件 · ${d.chance.toStringAsFixed(0)}%'

@@ -20,7 +20,7 @@ class SettingsPage extends StatelessWidget {
           final s = store.settings;
           final theme = Theme.of(context);
           return ListView(
-            padding: const EdgeInsets.fromLTRB(T.s4, T.s2, T.s4, T.bottomBarSpace),
+            padding: const EdgeInsets.fromLTRB(D.s4, D.s2, D.s4, D.bottomBarSpace),
             children: <Widget>[
               SectionCard(
                 title: '外观',
@@ -48,9 +48,9 @@ class SettingsPage extends StatelessWidget {
                   LabeledField(
                     label: '主色',
                     child: Wrap(
-                      spacing: T.s2,
-                      runSpacing: T.s2,
-                      children: T.accentPresets.asMap().entries.map((e) {
+                      spacing: D.s2,
+                      runSpacing: D.s2,
+                      children: D.accentPresets.asMap().entries.map((e) {
                         final selected = e.key == s.accentIndex;
                         return GestureDetector(
                           onTap: () async {
@@ -95,7 +95,7 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: T.s3),
+              const SizedBox(height: D.s3),
               SectionCard(
                 title: '编辑',
                 icon: Icons.edit_outlined,
@@ -112,7 +112,7 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: T.s3),
+              const SizedBox(height: D.s3),
               SectionCard(
                 title: '数据',
                 icon: Icons.storage_outlined,
@@ -129,7 +129,7 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: T.s3),
+              const SizedBox(height: D.s3),
               SectionCard(
                 title: '关于',
                 icon: Icons.info_outline,
@@ -150,7 +150,7 @@ class SettingsPage extends StatelessWidget {
                     trailing: const Text('MIT'),
                   ),
                   Padding(
-                    padding: const EdgeInsets.only(top: T.s2),
+                    padding: const EdgeInsets.only(top: D.s2),
                     child: Text(
                       '长生渡 Studio 是官方机器人的配置管理前端。'
                       'APP 不运行游戏、不保存玩家账号，只负责编辑并导出标准 JSON。',

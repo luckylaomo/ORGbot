@@ -39,7 +39,7 @@ class SpecForm<T> extends StatelessWidget {
             initiallyExpanded:
                 initiallyExpanded.isEmpty ? i == 0 : initiallyExpanded.contains(sections[i]),
           ),
-          if (i < sections.length - 1) const SizedBox(height: T.s3),
+          if (i < sections.length - 1) const SizedBox(height: D.s3),
         ],
       ],
     );
@@ -80,10 +80,10 @@ class _SectionCardState<T> extends State<_SectionCard<T>> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           InkWell(
-            borderRadius: BorderRadius.circular(T.radiusMd),
+            borderRadius: BorderRadius.circular(D.radiusMd),
             onTap: () => setState(() => _open = !_open),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: T.s4, vertical: T.s3),
+              padding: const EdgeInsets.symmetric(horizontal: D.s4, vertical: D.s3),
               child: Row(
                 children: <Widget>[
                   Expanded(
@@ -91,7 +91,7 @@ class _SectionCardState<T> extends State<_SectionCard<T>> {
                   ),
                   AnimatedRotation(
                     turns: _open ? 0.5 : 0,
-                    duration: T.pressMotion,
+                    duration: D.pressMotion,
                     child: Icon(
                       Icons.keyboard_arrow_down,
                       color: theme.colorScheme.onSurfaceVariant,
@@ -102,18 +102,18 @@ class _SectionCardState<T> extends State<_SectionCard<T>> {
             ),
           ),
           AnimatedSize(
-            duration: T.sheetMotion,
+            duration: D.sheetMotion,
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
             child: _open
                 ? Padding(
-                    padding: const EdgeInsets.fromLTRB(T.s4, 0, T.s4, T.s4),
+                    padding: const EdgeInsets.fromLTRB(D.s4, 0, D.s4, D.s4),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
                         for (final spec in visible)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: T.s3),
+                            padding: const EdgeInsets.only(bottom: D.s3),
                             child: _FieldWidget<T>(
                               spec: spec,
                               draft: widget.draft,
@@ -156,7 +156,7 @@ class _FieldWidget<T> extends StatelessWidget {
               ),
             ),
             if (spec.hint != null) ...<Widget>[
-              const SizedBox(width: T.s1),
+              const SizedBox(width: D.s1),
               Flexible(
                 child: Text(
                   spec.hint!,
@@ -169,11 +169,11 @@ class _FieldWidget<T> extends StatelessWidget {
             ],
           ],
         ),
-        const SizedBox(height: T.s2),
+        const SizedBox(height: D.s2),
         _control(context, value),
         if (spec.help != null)
           Padding(
-            padding: const EdgeInsets.only(top: T.s1),
+            padding: const EdgeInsets.only(top: D.s1),
             child: Text(
               spec.help!,
               style: theme.textTheme.labelSmall?.copyWith(
@@ -219,8 +219,8 @@ class _FieldWidget<T> extends StatelessWidget {
         final options = spec.options ?? const <FieldOption>[];
         final selected = (value is List ? value.cast<String>() : <String>[]).toSet();
         return Wrap(
-          spacing: T.s2,
-          runSpacing: T.s2,
+          spacing: D.s2,
+          runSpacing: D.s2,
           children: options.map((o) {
             final on = selected.contains(o.value);
             return FilterChip(

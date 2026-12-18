@@ -50,16 +50,16 @@ class _ActivityEditorPageState extends State<ActivityEditorPage> {
       appBar: AppBar(title: Text(_draft.name.isEmpty ? '未命名活动' : _draft.name, overflow: TextOverflow.ellipsis)),
       bottomNavigationBar: BottomActionBar(dirty: _dirty, onSave: _save),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(T.s4, T.s2, T.s4, T.s4),
+        padding: const EdgeInsets.fromLTRB(D.s4, D.s2, D.s4, D.s4),
         children: <Widget>[
           _basic(),
-          const SizedBox(height: T.s3),
+          const SizedBox(height: D.s3),
           _window(),
-          const SizedBox(height: T.s3),
+          const SizedBox(height: D.s3),
           _trigger(),
-          const SizedBox(height: T.s3),
+          const SizedBox(height: D.s3),
           _stages(),
-          const SizedBox(height: T.s3),
+          const SizedBox(height: D.s3),
           _rewards(),
         ],
       ),
@@ -187,7 +187,7 @@ class _ActivityEditorPageState extends State<ActivityEditorPage> {
         icon: Icons.timeline,
         children: <Widget>[
           ..._draft.stages.asMap().entries.map((e) => _stageTile(e.key, e.value)),
-          const SizedBox(height: T.s2),
+          const SizedBox(height: D.s2),
           Align(
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
@@ -202,7 +202,7 @@ class _ActivityEditorPageState extends State<ActivityEditorPage> {
   Widget _stageTile(int index, ActivityStage stage) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: T.s2),
+      padding: const EdgeInsets.only(bottom: D.s2),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -225,12 +225,12 @@ class _ActivityEditorPageState extends State<ActivityEditorPage> {
                 Container(width: 2, height: 40, color: theme.dividerTheme.color),
             ],
           ),
-          const SizedBox(width: T.s3),
+          const SizedBox(width: D.s3),
           Expanded(
             child: Card(
               color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
               child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: T.s3, vertical: T.s1),
+                contentPadding: const EdgeInsets.symmetric(horizontal: D.s3, vertical: D.s1),
                 title: Text(stage.title),
                 subtitle: Text(
                   [if (stage.goal.isNotEmpty) stage.goal, '${stage.rewards.length} 项奖励'].join(' · '),
@@ -332,7 +332,7 @@ class _ActivityEditorPageState extends State<ActivityEditorPage> {
         initiallyExpanded: false,
         children: <Widget>[
           _rewardList('参与奖', _draft.rewards.participation),
-          const SizedBox(height: T.s2),
+          const SizedBox(height: D.s2),
           _rewardList('最终奖', _draft.rewards.finalRewards),
         ],
       );
@@ -346,7 +346,7 @@ class _ActivityEditorPageState extends State<ActivityEditorPage> {
           color: theme.colorScheme.onSurfaceVariant,
           fontWeight: FontWeight.w600,
         )),
-        const SizedBox(height: T.s1),
+        const SizedBox(height: D.s1),
         if (list.isEmpty)
           Text('（空）', style: theme.textTheme.bodySmall)
         else

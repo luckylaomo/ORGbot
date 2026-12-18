@@ -61,10 +61,10 @@ class _PackDetailPageState extends State<PackDetailPage> {
             ],
           ),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(T.s4, T.s2, T.s4, T.s4),
+            padding: const EdgeInsets.fromLTRB(D.s4, D.s2, D.s4, D.s4),
             children: <Widget>[
               _Header(pack: pack, issueCount: issues.length, onShowIssues: () => _showIssues(issues)),
-              const SizedBox(height: T.s4),
+              const SizedBox(height: D.s4),
               _EntitySection(
                 title: '内容',
                 icon: Icons.widgets_outlined,
@@ -72,7 +72,7 @@ class _PackDetailPageState extends State<PackDetailPage> {
                 entries: kContentEntities,
                 onOpen: (entry) => _openEntity(pack, entry),
               ),
-              const SizedBox(height: T.s4),
+              const SizedBox(height: D.s4),
               _EntitySection(
                 title: '系统配置',
                 icon: Icons.settings_suggest_outlined,
@@ -80,9 +80,9 @@ class _PackDetailPageState extends State<PackDetailPage> {
                 entries: kSystemEntities,
                 onOpen: (entry) => _openEntity(pack, entry),
               ),
-              const SizedBox(height: T.s4),
+              const SizedBox(height: D.s4),
               _MetaSection(pack: pack),
-              const SizedBox(height: T.s4),
+              const SizedBox(height: D.s4),
               _ActionSection(
                 pack: pack,
                 onHistory: () => _showHistory(pack),
@@ -197,24 +197,24 @@ class _PackDetailPageState extends State<PackDetailPage> {
       isScrollControlled: true,
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(T.s4),
+          padding: const EdgeInsets.all(D.s4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Text('导出「${pack.manifest.name}」', style: Theme.of(ctx).textTheme.titleMedium),
-              const SizedBox(height: T.s1),
+              const SizedBox(height: D.s1),
               Text(
                 '${json.length} 字符 · 可直接提交到 Git 仓库',
                 style: Theme.of(ctx).textTheme.bodySmall,
               ),
-              const SizedBox(height: T.s3),
+              const SizedBox(height: D.s3),
               Container(
                 constraints: const BoxConstraints(maxHeight: 240),
-                padding: const EdgeInsets.all(T.s2),
+                padding: const EdgeInsets.all(D.s2),
                 decoration: BoxDecoration(
                   color: Theme.of(ctx).inputDecorationTheme.fillColor,
-                  borderRadius: BorderRadius.circular(T.radiusSm),
+                  borderRadius: BorderRadius.circular(D.radiusSm),
                 ),
                 child: SingleChildScrollView(
                   child: Text(
@@ -223,7 +223,7 @@ class _PackDetailPageState extends State<PackDetailPage> {
                   ),
                 ),
               ),
-              const SizedBox(height: T.s3),
+              const SizedBox(height: D.s3),
               Row(
                 children: <Widget>[
                   Expanded(
@@ -241,7 +241,7 @@ class _PackDetailPageState extends State<PackDetailPage> {
                       label: const Text('复制 JSON'),
                     ),
                   ),
-                  const SizedBox(width: T.s2),
+                  const SizedBox(width: D.s2),
                   Expanded(
                     child: FilledButton.icon(
                       onPressed: () {
@@ -270,13 +270,13 @@ class _PackDetailPageState extends State<PackDetailPage> {
       context: context,
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(T.s4),
+          padding: const EdgeInsets.all(D.s4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Text('校验结果', style: Theme.of(ctx).textTheme.titleMedium),
-              const SizedBox(height: T.s2),
+              const SizedBox(height: D.s2),
               if (issues.isEmpty)
                 Text('全部通过。', style: Theme.of(ctx).textTheme.bodyMedium)
               else
@@ -309,18 +309,18 @@ class _PackDetailPageState extends State<PackDetailPage> {
       isScrollControlled: true,
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(T.s4),
+          padding: const EdgeInsets.all(D.s4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Text('历史版本', style: Theme.of(ctx).textTheme.titleMedium),
-              const SizedBox(height: T.s1),
+              const SizedBox(height: D.s1),
               Text(
                 versions.isEmpty ? '还没有历史快照。' : '共 ${versions.length} 份，最多保留 30 份。',
                 style: Theme.of(ctx).textTheme.bodySmall,
               ),
-              const SizedBox(height: T.s2),
+              const SizedBox(height: D.s2),
               Flexible(
                 child: ListView.separated(
                   shrinkWrap: true,
@@ -397,7 +397,7 @@ class _Header extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(pack.manifest.name, style: theme.textTheme.titleLarge),
-        const SizedBox(height: T.s1),
+        const SizedBox(height: D.s1),
         Text(
           [
             'v${pack.manifest.version}',
@@ -407,13 +407,13 @@ class _Header extends StatelessWidget {
           style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         if (pack.manifest.description.isNotEmpty) ...<Widget>[
-          const SizedBox(height: T.s2),
+          const SizedBox(height: D.s2),
           Text(pack.manifest.description, style: theme.textTheme.bodyMedium),
         ],
-        const SizedBox(height: T.s3),
+        const SizedBox(height: D.s3),
         Wrap(
-          spacing: T.s2,
-          runSpacing: T.s2,
+          spacing: D.s2,
+          runSpacing: D.s2,
           children: <Widget>[
             _StatChip(label: '怪物', value: pack.monsters.length),
             _StatChip(label: '活动', value: pack.activities.length),
@@ -439,7 +439,7 @@ class _StatChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: T.s2 + 2, vertical: T.s1),
+      padding: const EdgeInsets.symmetric(horizontal: D.s2 + 2, vertical: D.s1),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(6),
@@ -491,7 +491,7 @@ class _EntitySection extends StatelessWidget {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(width: T.s1),
+                const SizedBox(width: D.s1),
                 Icon(Icons.chevron_right, size: 18, color: theme.colorScheme.onSurfaceVariant),
               ],
             ),
@@ -526,7 +526,7 @@ class _MetaSection extends StatelessWidget {
   }
 
   Widget _kv(ThemeData theme, String k, String v) => Padding(
-        padding: const EdgeInsets.only(bottom: T.s2),
+        padding: const EdgeInsets.only(bottom: D.s2),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[

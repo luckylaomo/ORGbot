@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 /// 设计令牌：全局只在这里改颜色、圆角、间距、动效时长。
-class T {
-  const T._();
+class D {
+  const D._();
 
   /// 默认主色（黛青）。设置页可在若干预设色之间切换。
   static const Color seed = Color(0xFF3E7C8C);
@@ -84,32 +84,32 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(T.radiusMd),
+          borderRadius: BorderRadius.circular(D.radiusMd),
           side: BorderSide(color: hairline),
         ),
       ),
       listTileTheme: ListTileThemeData(
         iconColor: scheme.onSurfaceVariant,
-        contentPadding: const EdgeInsets.symmetric(horizontal: T.s4, vertical: T.s1),
+        contentPadding: const EdgeInsets.symmetric(horizontal: D.s4, vertical: D.s1),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: isDark ? const Color(0xFF1E232C) : const Color(0xFFF1F3F6),
-        contentPadding: const EdgeInsets.symmetric(horizontal: T.s3, vertical: T.s3),
+        contentPadding: const EdgeInsets.symmetric(horizontal: D.s3, vertical: D.s3),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(T.radiusSm),
+          borderRadius: BorderRadius.circular(D.radiusSm),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(T.radiusSm),
+          borderRadius: BorderRadius.circular(D.radiusSm),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(T.radiusSm),
+          borderRadius: BorderRadius.circular(D.radiusSm),
           borderSide: BorderSide(color: scheme.primary, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(T.radiusSm),
+          borderRadius: BorderRadius.circular(D.radiusSm),
           borderSide: BorderSide(color: scheme.error, width: 1.2),
         ),
         hintStyle: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant.withValues(alpha: 0.7)),
@@ -117,14 +117,14 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 48),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(T.radiusSm)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(D.radiusSm)),
           textStyle: textTheme.labelLarge,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 48),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(T.radiusSm)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(D.radiusSm)),
           side: BorderSide(color: hairline),
           textStyle: textTheme.labelLarge,
         ),
@@ -135,26 +135,26 @@ class AppTheme {
       chipTheme: base.chipTheme.copyWith(
         side: BorderSide(color: hairline),
         labelStyle: textTheme.bodySmall,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(T.radiusSm)),
-        padding: const EdgeInsets.symmetric(horizontal: T.s2, vertical: T.s1),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(D.radiusSm)),
+        padding: const EdgeInsets.symmetric(horizontal: D.s2, vertical: D.s1),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: card,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(T.radiusLg)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(D.radiusLg)),
         ),
       ),
       dialogTheme: DialogTheme(
         backgroundColor: card,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(T.radiusMd)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(D.radiusMd)),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: isDark ? const Color(0xFF2A3039) : const Color(0xFF23272E),
         contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(T.radiusSm)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(D.radiusSm)),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: card,

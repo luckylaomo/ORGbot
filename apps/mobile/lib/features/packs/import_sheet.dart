@@ -126,13 +126,13 @@ class _ImportSheetState extends State<ImportSheet> {
         maxChildSize: 0.95,
         builder: (context, controller) => ListView(
           controller: controller,
-          padding: const EdgeInsets.fromLTRB(T.s4, T.s2, T.s4, T.s4),
+          padding: const EdgeInsets.fromLTRB(D.s4, D.s2, D.s4, D.s4),
           children: <Widget>[
             Center(
               child: Container(
                 width: 36,
                 height: 4,
-                margin: const EdgeInsets.only(bottom: T.s3),
+                margin: const EdgeInsets.only(bottom: D.s3),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(2),
@@ -140,14 +140,14 @@ class _ImportSheetState extends State<ImportSheet> {
               ),
             ),
             Text('导入配置包', style: theme.textTheme.titleLarge),
-            const SizedBox(height: T.s1),
+            const SizedBox(height: D.s1),
             Text(
               '粘贴 pack.json 内容，或选择一个内置示例。',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: T.s4),
+            const SizedBox(height: D.s4),
             Row(
               children: <Widget>[
                 Expanded(
@@ -157,7 +157,7 @@ class _ImportSheetState extends State<ImportSheet> {
                     label: const Text('从剪贴板'),
                   ),
                 ),
-                const SizedBox(width: T.s2),
+                const SizedBox(width: D.s2),
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => _text.clear(),
@@ -167,12 +167,12 @@ class _ImportSheetState extends State<ImportSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: T.s4),
+            const SizedBox(height: D.s4),
             Text('内置示例', style: theme.textTheme.titleMedium),
-            const SizedBox(height: T.s2),
+            const SizedBox(height: D.s2),
             Wrap(
-              spacing: T.s2,
-              runSpacing: T.s2,
+              spacing: D.s2,
+              runSpacing: D.s2,
               children: kSamples
                   .map((s) => ActionChip(
                         label: Text(s.label),
@@ -180,7 +180,7 @@ class _ImportSheetState extends State<ImportSheet> {
                       ))
                   .toList(),
             ),
-            const SizedBox(height: T.s4),
+            const SizedBox(height: D.s4),
             TextField(
               controller: _text,
               minLines: 8,
@@ -193,17 +193,17 @@ class _ImportSheetState extends State<ImportSheet> {
               onChanged: _analyze,
             ),
             if (_error != null) ...<Widget>[
-              const SizedBox(height: T.s2),
+              const SizedBox(height: D.s2),
               Text(
                 _error!,
                 style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
               ),
             ],
             if (_preview != null) ...<Widget>[
-              const SizedBox(height: T.s3),
+              const SizedBox(height: D.s3),
               _PreviewCard(preview: _preview!),
             ],
-            const SizedBox(height: T.s4),
+            const SizedBox(height: D.s4),
             FilledButton(
               onPressed: _preview == null ? null : _confirm,
               child: const Text('确认导入'),
@@ -226,10 +226,10 @@ class _PreviewCard extends StatelessWidget {
     final pack = preview.pack;
     final issues = PackStore.instance.validate(pack);
     return Container(
-      padding: const EdgeInsets.all(T.s3),
+      padding: const EdgeInsets.all(D.s3),
       decoration: BoxDecoration(
         color: theme.colorScheme.primary.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(T.radiusSm),
+        borderRadius: BorderRadius.circular(D.radiusSm),
         border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.15)),
       ),
       child: Column(
@@ -248,7 +248,7 @@ class _PreviewCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: T.s1),
+          const SizedBox(height: D.s1),
           Text(
             '${pack.summary} · v${pack.manifest.version}',
             style: theme.textTheme.bodySmall?.copyWith(
@@ -256,12 +256,12 @@ class _PreviewCard extends StatelessWidget {
             ),
           ),
           if (issues.isNotEmpty) ...<Widget>[
-            const SizedBox(height: T.s2),
+            const SizedBox(height: D.s2),
             Text(
               '校验发现 ${issues.length} 个问题，导入后仍可修改。',
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
             ),
-            const SizedBox(height: T.s1),
+            const SizedBox(height: D.s1),
             ...issues.take(3).map((i) => Text(
                   '· ${i.path} ${i.message}',
                   style: theme.textTheme.labelSmall?.copyWith(

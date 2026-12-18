@@ -65,7 +65,7 @@ class _EntityListPageState<T> extends State<EntityListPage<T>> {
             children: <Widget>[
               if (all.length > 4)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(T.s4, T.s2, T.s4, T.s2),
+                  padding: const EdgeInsets.fromLTRB(D.s4, D.s2, D.s4, D.s2),
                   child: TextField(
                     decoration: InputDecoration(
                       hintText: '搜索${widget.kind.label}',
@@ -84,9 +84,9 @@ class _EntityListPageState<T> extends State<EntityListPage<T>> {
                             all.isEmpty ? (widget.emptyHint ?? '点右下角新建一个。') : null,
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(T.s4, 0, T.s4, T.bottomBarSpace),
+                        padding: const EdgeInsets.fromLTRB(D.s4, 0, D.s4, D.bottomBarSpace),
                         itemCount: list.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: T.s2),
+                        separatorBuilder: (_, __) => const SizedBox(height: D.s2),
                         itemBuilder: (_, i) {
                           final item = list[i];
                           return Card(

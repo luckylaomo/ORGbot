@@ -67,10 +67,10 @@ class _PacksPageState extends State<PacksPage> {
               await _store.init();
             },
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(T.s4, T.s2, T.s4, T.bottomBarSpace),
+              padding: const EdgeInsets.fromLTRB(D.s4, D.s2, D.s4, D.bottomBarSpace),
               children: <Widget>[
                 const _ConnectionBanner(),
-                const SizedBox(height: T.s3),
+                const SizedBox(height: D.s3),
                 TextField(
                   controller: _search,
                   decoration: InputDecoration(
@@ -88,10 +88,10 @@ class _PacksPageState extends State<PacksPage> {
                   ),
                   onChanged: (v) => setState(() => _query = v),
                 ),
-                const SizedBox(height: T.s3),
+                const SizedBox(height: D.s3),
                 if (_store.loadError != null)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: T.s3),
+                    padding: const EdgeInsets.only(bottom: D.s3),
                     child: Text(
                       _store.loadError!,
                       style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
@@ -99,7 +99,7 @@ class _PacksPageState extends State<PacksPage> {
                   ),
                 if (list.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(top: T.s8),
+                    padding: const EdgeInsets.only(top: D.s8),
                     child: EmptyState(
                       icon: Icons.auto_awesome_outlined,
                       title: _query.isEmpty ? '从一个模板开始' : '没有匹配的配置包',
@@ -117,7 +117,7 @@ class _PacksPageState extends State<PacksPage> {
                   )
                 else
                   ...list.map((pack) => Padding(
-                        padding: const EdgeInsets.only(bottom: T.s3),
+                        padding: const EdgeInsets.only(bottom: D.s3),
                         child: _PackCard(pack: pack),
                       )),
               ],
@@ -175,10 +175,10 @@ class _ConnectionBanner extends StatelessWidget {
     final configured = store.settings.botToken.isNotEmpty;
     final color = configured ? const Color(0xFF3F8F5F) : theme.colorScheme.onSurfaceVariant;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: T.s3, vertical: T.s2 + 2),
+      padding: const EdgeInsets.symmetric(horizontal: D.s3, vertical: D.s2 + 2),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(T.radiusSm),
+        borderRadius: BorderRadius.circular(D.radiusSm),
       ),
       child: Row(
         children: <Widget>[
@@ -187,7 +187,7 @@ class _ConnectionBanner extends StatelessWidget {
             height: 8,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-          const SizedBox(width: T.s2),
+          const SizedBox(width: D.s2),
           Expanded(
             child: Text(
               configured ? '已配置机器人与 $host' : '未配置机器人 · 在「同步」里填写地址',
@@ -220,7 +220,7 @@ class _PackCard extends StatelessWidget {
         ),
         onLongPress: () => _showActions(context),
         child: Padding(
-          padding: const EdgeInsets.all(T.s4),
+          padding: const EdgeInsets.all(D.s4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -234,11 +234,11 @@ class _PackCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const SizedBox(width: T.s2),
+                  const SizedBox(width: D.s2),
                   _VersionBadge(version: pack.manifest.version),
                 ],
               ),
-              const SizedBox(height: T.s1),
+              const SizedBox(height: D.s1),
               Text(
                 pack.manifest.id,
                 style: theme.textTheme.labelSmall?.copyWith(
@@ -247,14 +247,14 @@ class _PackCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: T.s2),
+              const SizedBox(height: D.s2),
               Text(
                 pack.summary,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: T.s3),
+              const SizedBox(height: D.s3),
               Row(
                 children: <Widget>[
                   IssueChip(issueCount: issues.length),
@@ -345,7 +345,7 @@ class _VersionBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: T.s2, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: D.s2, vertical: 2),
       decoration: BoxDecoration(
         color: theme.colorScheme.primary.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(6),

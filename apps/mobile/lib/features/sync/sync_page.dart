@@ -143,7 +143,7 @@ class _SyncPageState extends State<SyncPage> {
       body: ListenableBuilder(
         listenable: _store,
         builder: (context, _) => ListView(
-          padding: const EdgeInsets.fromLTRB(T.s4, T.s2, T.s4, T.bottomBarSpace),
+          padding: const EdgeInsets.fromLTRB(D.s4, D.s2, D.s4, D.bottomBarSpace),
           children: <Widget>[
             SectionCard(
               title: '机器人连接',
@@ -170,7 +170,7 @@ class _SyncPageState extends State<SyncPage> {
                 ),
                 if (_status != null)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: T.s3),
+                    padding: const EdgeInsets.only(bottom: D.s3),
                     child: Text(
                       _status!,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -193,7 +193,7 @@ class _SyncPageState extends State<SyncPage> {
                         label: const Text('测试连接'),
                       ),
                     ),
-                    const SizedBox(width: T.s2),
+                    const SizedBox(width: D.s2),
                     Expanded(
                       child: FilledButton.icon(
                         onPressed: _saveSettings,
@@ -205,9 +205,9 @@ class _SyncPageState extends State<SyncPage> {
                 ),
               ],
             ),
-            const SizedBox(height: T.s3),
+            const SizedBox(height: D.s3),
             const _RuntimeCard(),
-            const SizedBox(height: T.s3),
+            const SizedBox(height: D.s3),
             SectionCard(
               title: '推送到机器人',
               subtitle: '把本地包写入机器人的 data/packs/',
@@ -232,15 +232,15 @@ class _SyncPageState extends State<SyncPage> {
                       )),
               ],
             ),
-            const SizedBox(height: T.s3),
+            const SizedBox(height: D.s3),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(T.s4),
+                padding: const EdgeInsets.all(D.s4),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text('机器人侧需要什么', style: theme.textTheme.titleMedium),
-                    const SizedBox(height: T.s2),
+                    const SizedBox(height: D.s2),
                     Text(
                       '官方机器人负责底层运行，APP 只做配置。推送依赖机器人提供三个接口：\n'
                       '· GET  /studio/schema\n'
@@ -309,7 +309,7 @@ class _RuntimeCard extends StatelessWidget {
                 height: 1.6,
               ),
             ),
-            const SizedBox(height: T.s3),
+            const SizedBox(height: D.s3),
             Row(
               children: <Widget>[
                 Expanded(
@@ -326,7 +326,7 @@ class _RuntimeCard extends StatelessWidget {
                     label: const Text('启动'),
                   ),
                 ),
-                const SizedBox(width: T.s2),
+                const SizedBox(width: D.s2),
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: rt.isRunning
@@ -343,7 +343,7 @@ class _RuntimeCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: T.s2),
+            const SizedBox(height: D.s2),
             Row(
               children: <Widget>[
                 Expanded(
@@ -356,7 +356,7 @@ class _RuntimeCard extends StatelessWidget {
                     label: const Text('重启'),
                   ),
                 ),
-                const SizedBox(width: T.s2),
+                const SizedBox(width: D.s2),
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () async {
@@ -369,7 +369,7 @@ class _RuntimeCard extends StatelessWidget {
                 ),
               ],
             ),
-            const Divider(height: T.s6),
+            const Divider(height: D.s6),
             Row(
               children: <Widget>[
                 Text('运行日志', style: theme.textTheme.bodySmall?.copyWith(
@@ -389,10 +389,10 @@ class _RuntimeCard extends StatelessWidget {
               Container(
                 constraints: const BoxConstraints(maxHeight: 180),
                 width: double.infinity,
-                padding: const EdgeInsets.all(T.s2),
+                padding: const EdgeInsets.all(D.s2),
                 decoration: BoxDecoration(
                   color: theme.inputDecorationTheme.fillColor,
-                  borderRadius: BorderRadius.circular(T.radiusSm),
+                  borderRadius: BorderRadius.circular(D.radiusSm),
                 ),
                 child: SingleChildScrollView(
                   child: Text(

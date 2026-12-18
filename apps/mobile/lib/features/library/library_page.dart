@@ -29,7 +29,7 @@ class _LibraryPageState extends State<LibraryPage> {
           return Column(
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.fromLTRB(T.s4, T.s2, T.s4, T.s2),
+                padding: const EdgeInsets.fromLTRB(D.s4, D.s2, D.s4, D.s2),
                 child: Column(
                   children: <Widget>[
                     SegmentedButton<int>(
@@ -43,7 +43,7 @@ class _LibraryPageState extends State<LibraryPage> {
                       showSelectedIcon: false,
                       onSelectionChanged: (s) => setState(() => _tab = s.first),
                     ),
-                    const SizedBox(height: T.s3),
+                    const SizedBox(height: D.s3),
                     TextField(
                       decoration: const InputDecoration(
                         hintText: '搜索名称或 id',
@@ -113,9 +113,9 @@ class _LibraryPageState extends State<LibraryPage> {
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(T.s4, 0, T.s4, T.bottomBarSpace),
+      padding: const EdgeInsets.fromLTRB(D.s4, 0, D.s4, D.bottomBarSpace),
       itemCount: filtered.length,
-      separatorBuilder: (_, __) => const SizedBox(height: T.s2),
+      separatorBuilder: (_, __) => const SizedBox(height: D.s2),
       itemBuilder: (_, i) {
         final r = filtered[i];
         return Card(
@@ -137,7 +137,7 @@ class _LibraryPageState extends State<LibraryPage> {
   Widget _badge(String quality) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: T.s2, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: D.s2, vertical: 2),
       decoration: BoxDecoration(
         color: theme.colorScheme.primary.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(6),

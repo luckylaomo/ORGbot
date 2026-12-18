@@ -20,7 +20,7 @@ class ChangshengStudioApp extends StatelessWidget {
       listenable: store,
       builder: (context, _) {
         final settings = store.settings;
-        final seed = T.accentPresets[settings.accentIndex.clamp(0, T.accentPresets.length - 1)];
+        final seed = D.accentPresets[settings.accentIndex.clamp(0, D.accentPresets.length - 1)];
         return MaterialApp(
           title: '长生渡 Studio',
           debugShowCheckedModeBanner: false,

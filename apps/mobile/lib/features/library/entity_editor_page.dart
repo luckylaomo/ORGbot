@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../data/field_spec.dart';
 import '../../widgets/spec_form.dart';
 
 class EntityEditorPage<T> extends StatefulWidget {
@@ -71,7 +72,7 @@ class _EntityEditorPageState<T> extends State<EntityEditorPage<T>> {
         ),
         bottomNavigationBar: BottomActionBar(dirty: _dirty, onSave: _save),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(T.s4, T.s2, T.s4, T.s4),
+          padding: const EdgeInsets.fromLTRB(D.s4, D.s2, D.s4, D.s4),
           children: <Widget>[
             SpecForm<T>(
               draft: widget.draft,
@@ -80,7 +81,7 @@ class _EntityEditorPageState<T> extends State<EntityEditorPage<T>> {
               onChanged: () => setState(() => _dirty = true),
             ),
             if (widget.extraSections.isNotEmpty) ...<Widget>[
-              const SizedBox(height: T.s3),
+              const SizedBox(height: D.s3),
               ...widget.extraSections,
             ],
           ],

@@ -45,7 +45,7 @@ class _TemplateGalleryPageState extends State<TemplateGalleryPage> {
         automaticallyImplyLeading: !widget.asRoot,
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(T.s4, T.s2, T.s4, T.bottomBarSpace),
+        padding: const EdgeInsets.fromLTRB(D.s4, D.s2, D.s4, D.bottomBarSpace),
         children: <Widget>[
           Text(
             '选一个起点，点一下就会复制成你自己的配置包，之后随便改。',
@@ -53,13 +53,13 @@ class _TemplateGalleryPageState extends State<TemplateGalleryPage> {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: T.s3),
+          const SizedBox(height: D.s3),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: _categories
                   .map((c) => Padding(
-                        padding: const EdgeInsets.only(right: T.s2),
+                        padding: const EdgeInsets.only(right: D.s2),
                         child: ChoiceChip(
                           label: Text(c),
                           selected: _category == c,
@@ -69,9 +69,9 @@ class _TemplateGalleryPageState extends State<TemplateGalleryPage> {
                   .toList(),
             ),
           ),
-          const SizedBox(height: T.s3),
+          const SizedBox(height: D.s3),
           ...list.map((tpl) => Padding(
-                padding: const EdgeInsets.only(bottom: T.s3),
+                padding: const EdgeInsets.only(bottom: D.s3),
                 child: _TemplateCard(
                   template: tpl,
                   onUse: () => _useTemplate(tpl),
@@ -118,17 +118,17 @@ class _TemplateGalleryPageState extends State<TemplateGalleryPage> {
       isScrollControlled: true,
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(T.s4),
+          padding: const EdgeInsets.all(D.s4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Text(tpl.name, style: Theme.of(ctx).textTheme.titleMedium),
-              const SizedBox(height: T.s1),
+              const SizedBox(height: D.s1),
               Text(tpl.summary, style: Theme.of(ctx).textTheme.bodySmall),
-              const SizedBox(height: T.s3),
+              const SizedBox(height: D.s3),
               _summaryRows(ctx, pack),
-              const SizedBox(height: T.s3),
+              const SizedBox(height: D.s3),
               FilledButton(
                 onPressed: () {
                   Navigator.pop(ctx);
@@ -160,11 +160,11 @@ class _TemplateGalleryPageState extends State<TemplateGalleryPage> {
       return Text('空包', style: theme.textTheme.bodySmall);
     }
     return Wrap(
-      spacing: T.s2,
-      runSpacing: T.s2,
+      spacing: D.s2,
+      runSpacing: D.s2,
       children: rows.entries
           .map((e) => Container(
-                padding: const EdgeInsets.symmetric(horizontal: T.s2 + 2, vertical: T.s1),
+                padding: const EdgeInsets.symmetric(horizontal: D.s2 + 2, vertical: D.s1),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(6),
@@ -201,7 +201,7 @@ class _TemplateCard extends StatelessWidget {
       child: InkWell(
         onTap: onPreview,
         child: Padding(
-          padding: const EdgeInsets.all(T.s4),
+          padding: const EdgeInsets.all(D.s4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -211,7 +211,7 @@ class _TemplateCard extends StatelessWidget {
                     child: Text(template.name, style: theme.textTheme.titleMedium),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: T.s2, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: D.s2, vertical: 2),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(6),
@@ -226,17 +226,17 @@ class _TemplateCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: T.s1),
+              const SizedBox(height: D.s1),
               Text(
                 template.summary,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: T.s2),
+              const SizedBox(height: D.s2),
               Wrap(
-                spacing: T.s2,
-                runSpacing: T.s1,
+                spacing: D.s2,
+                runSpacing: D.s1,
                 children: template.highlights
                     .map((h) => Text(
                           '· $h',
@@ -246,7 +246,7 @@ class _TemplateCard extends StatelessWidget {
                         ))
                     .toList(),
               ),
-              const SizedBox(height: T.s2),
+              const SizedBox(height: D.s2),
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton.tonal(

@@ -61,7 +61,7 @@ class _PreviewPageState extends State<PreviewPage> {
       body: Column(
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(T.s4, T.s2, T.s4, T.s2),
+            padding: const EdgeInsets.fromLTRB(D.s4, D.s2, D.s4, D.s2),
             child: SegmentedButton<int>(
               segments: const <ButtonSegment<int>>[
                 ButtonSegment<int>(value: 0, label: Text('战斗卡片')),
@@ -96,11 +96,11 @@ class _PreviewPageState extends State<PreviewPage> {
         : null;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(T.s4, T.s2, T.s4, T.bottomBarSpace),
+      padding: const EdgeInsets.fromLTRB(D.s4, D.s2, D.s4, D.bottomBarSpace),
       children: <Widget>[
         if (widget.pack.monsters.length > 1)
           Padding(
-            padding: const EdgeInsets.only(bottom: T.s3),
+            padding: const EdgeInsets.only(bottom: D.s3),
             child: DropdownButtonFormField<int>(
               value: _monsterIndex,
               decoration: const InputDecoration(labelText: '选择怪物'),
@@ -137,7 +137,7 @@ class _PreviewPageState extends State<PreviewPage> {
                     ),
                   ),
                 ),
-                const SizedBox(width: T.s2),
+                const SizedBox(width: D.s2),
                 Text(
                   '$_hp / $_maxHp',
                   style: theme.textTheme.labelSmall?.copyWith(
@@ -146,13 +146,13 @@ class _PreviewPageState extends State<PreviewPage> {
                 ),
               ],
             ),
-            const SizedBox(height: T.s2),
+            const SizedBox(height: D.s2),
             Text(
               '气血 ${(_hp / _maxHp * 100).toStringAsFixed(0)}% · 攻击 ${monster.stats.atk} · 防御 ${monster.stats.def}',
               style: theme.textTheme.bodySmall,
             ),
             if (intent != null) ...<Widget>[
-              const SizedBox(height: T.s2),
+              const SizedBox(height: D.s2),
               Row(
                 children: <Widget>[
                   Container(
@@ -169,7 +169,7 @@ class _PreviewPageState extends State<PreviewPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: T.s1),
+                  const SizedBox(width: D.s1),
                   Expanded(
                     child: Text(
                       '${intent.label}${intent.text.isNotEmpty ? ' · ${intent.text}' : ''}',
@@ -179,23 +179,23 @@ class _PreviewPageState extends State<PreviewPage> {
                 ],
               ),
             ],
-            const SizedBox(height: T.s3),
+            const SizedBox(height: D.s3),
             Text(
               '你的招式',
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: T.s1),
+            const SizedBox(height: D.s1),
             Wrap(
-              spacing: T.s2,
-              runSpacing: T.s2,
+              spacing: D.s2,
+              runSpacing: D.s2,
               children: _heartButtons(monster),
             ),
           ],
           quote: '玄灯：先看清代价，再决定要不要惊动天命。',
         ),
-        const SizedBox(height: T.s3),
+        const SizedBox(height: D.s3),
         Row(
           children: <Widget>[
             Expanded(
@@ -208,7 +208,7 @@ class _PreviewPageState extends State<PreviewPage> {
                 label: const Text('重置回合'),
               ),
             ),
-            const SizedBox(width: T.s2),
+            const SizedBox(width: D.s2),
             Expanded(
               child: FilledButton.icon(
                 onPressed: () => setState(() => _turn += 1),
@@ -218,9 +218,9 @@ class _PreviewPageState extends State<PreviewPage> {
             ),
           ],
         ),
-        const SizedBox(height: T.s3),
+        const SizedBox(height: D.s3),
         _cardSection('掉落期望', _dropSummary(monster)),
-        const SizedBox(height: T.s2),
+        const SizedBox(height: D.s2),
         _cardSection('技能', monster.skills.isEmpty ? '（无）' : monster.skills.join('、')),
       ],
     );
@@ -251,12 +251,12 @@ class _PreviewPageState extends State<PreviewPage> {
     final theme = Theme.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(T.s4),
+        padding: const EdgeInsets.all(D.s4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(title, style: theme.textTheme.titleMedium),
-            const SizedBox(height: T.s2),
+            const SizedBox(height: D.s2),
             Text(body, style: theme.textTheme.bodySmall),
           ],
         ),
@@ -267,13 +267,13 @@ class _PreviewPageState extends State<PreviewPage> {
   Widget _jsonPreview() {
     final json = const JsonEncoder.withIndent('  ').convert(widget.pack.toJson());
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(T.s4),
+      padding: const EdgeInsets.all(D.s4),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(T.s3),
+        padding: const EdgeInsets.all(D.s3),
         decoration: BoxDecoration(
           color: Theme.of(context).inputDecorationTheme.fillColor,
-          borderRadius: BorderRadius.circular(T.radiusSm),
+          borderRadius: BorderRadius.circular(D.radiusSm),
         ),
         child: SelectableText(
           json,
@@ -304,10 +304,10 @@ class _QqCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(T.radiusMd),
+        borderRadius: BorderRadius.circular(D.radiusMd),
         border: Border.all(color: theme.dividerTheme.color ?? const Color(0x11000000)),
       ),
-      padding: const EdgeInsets.all(T.s4),
+      padding: const EdgeInsets.all(D.s4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -319,12 +319,12 @@ class _QqCard extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: T.s3),
+          const SizedBox(height: D.s3),
           Container(height: 1, color: theme.dividerTheme.color),
-          const SizedBox(height: T.s3),
+          const SizedBox(height: D.s3),
           ...sections,
           if (quote != null) ...<Widget>[
-            const SizedBox(height: T.s3),
+            const SizedBox(height: D.s3),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -333,7 +333,7 @@ class _QqCard extends StatelessWidget {
                   height: 28,
                   color: theme.colorScheme.primary.withValues(alpha: 0.4),
                 ),
-                const SizedBox(width: T.s2),
+                const SizedBox(width: D.s2),
                 Expanded(
                   child: Text(
                     quote!,

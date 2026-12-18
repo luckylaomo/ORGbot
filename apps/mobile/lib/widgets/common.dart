@@ -36,15 +36,15 @@ class _SectionCardState extends State<SectionCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           InkWell(
-            borderRadius: BorderRadius.circular(T.radiusMd),
+            borderRadius: BorderRadius.circular(D.radiusMd),
             onTap: () => setState(() => _open = !_open),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: T.s4, vertical: T.s3),
+              padding: const EdgeInsets.symmetric(horizontal: D.s4, vertical: D.s3),
               child: Row(
                 children: <Widget>[
                   if (widget.icon != null) ...<Widget>[
                     Icon(widget.icon, size: 18, color: theme.colorScheme.primary),
-                    const SizedBox(width: T.s2),
+                    const SizedBox(width: D.s2),
                   ],
                   Expanded(
                     child: Column(
@@ -67,7 +67,7 @@ class _SectionCardState extends State<SectionCard> {
                   if (widget.trailing != null) widget.trailing!,
                   AnimatedRotation(
                     turns: _open ? 0.5 : 0,
-                    duration: T.pressMotion,
+                    duration: D.pressMotion,
                     child: Icon(
                       Icons.keyboard_arrow_down,
                       color: theme.colorScheme.onSurfaceVariant,
@@ -78,12 +78,12 @@ class _SectionCardState extends State<SectionCard> {
             ),
           ),
           AnimatedSize(
-            duration: T.sheetMotion,
+            duration: D.sheetMotion,
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
             child: _open
                 ? Padding(
-                    padding: const EdgeInsets.fromLTRB(T.s4, 0, T.s4, T.s4),
+                    padding: const EdgeInsets.fromLTRB(D.s4, 0, D.s4, D.s4),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: widget.children,
@@ -118,7 +118,7 @@ class LabeledField extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: T.s3),
+      padding: const EdgeInsets.only(bottom: D.s3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -129,7 +129,7 @@ class LabeledField extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               )),
               if (hint != null) ...<Widget>[
-                const SizedBox(width: T.s1),
+                const SizedBox(width: D.s1),
                 Flexible(
                   child: Text(
                     hint!,
@@ -142,11 +142,11 @@ class LabeledField extends StatelessWidget {
               ],
             ],
           ),
-          const SizedBox(height: T.s2),
+          const SizedBox(height: D.s2),
           child,
           if (error != null)
             Padding(
-              padding: const EdgeInsets.only(top: T.s1),
+              padding: const EdgeInsets.only(top: D.s1),
               child: Text(
                 error!,
                 style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
@@ -154,7 +154,7 @@ class LabeledField extends StatelessWidget {
             ),
           if (helper != null && error == null)
             Padding(
-              padding: const EdgeInsets.only(top: T.s1),
+              padding: const EdgeInsets.only(top: D.s1),
               child: Text(
                 helper!,
                 style: theme.textTheme.labelSmall?.copyWith(
@@ -193,7 +193,7 @@ class RangeRow extends StatelessWidget {
         children: <Widget>[
           Expanded(child: _IntField(value: min, onChanged: onMin, hint: '最小')),
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: T.s2),
+            padding: EdgeInsets.symmetric(horizontal: D.s2),
             child: Text('~'),
           ),
           Expanded(child: _IntField(value: max, onChanged: onMax, hint: '最大')),
@@ -258,7 +258,7 @@ class EmptyState extends StatelessWidget {
     final theme = Theme.of(context);
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(T.s8),
+        padding: const EdgeInsets.all(D.s8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
@@ -267,14 +267,14 @@ class EmptyState extends StatelessWidget {
               height: 64,
               decoration: BoxDecoration(
                 color: theme.colorScheme.primary.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(T.radiusLg),
+                borderRadius: BorderRadius.circular(D.radiusLg),
               ),
               child: Icon(icon, size: 28, color: theme.colorScheme.primary),
             ),
-            const SizedBox(height: T.s4),
+            const SizedBox(height: D.s4),
             Text(title, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
             if (message != null) ...<Widget>[
-              const SizedBox(height: T.s2),
+              const SizedBox(height: D.s2),
               Text(
                 message!,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -284,7 +284,7 @@ class EmptyState extends StatelessWidget {
               ),
             ],
             if (action != null) ...<Widget>[
-              const SizedBox(height: T.s5),
+              const SizedBox(height: D.s5),
               action!,
             ],
           ],
@@ -308,17 +308,17 @@ class IssueChip extends StatelessWidget {
     final color = ok ? const Color(0xFF3F8F5F) : theme.colorScheme.error;
     return Material(
       color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(T.radiusSm),
+      borderRadius: BorderRadius.circular(D.radiusSm),
       child: InkWell(
-        borderRadius: BorderRadius.circular(T.radiusSm),
+        borderRadius: BorderRadius.circular(D.radiusSm),
         onTap: ok ? null : onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: T.s3, vertical: T.s1 + 2),
+          padding: const EdgeInsets.symmetric(horizontal: D.s3, vertical: D.s1 + 2),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Icon(ok ? Icons.check_circle_outline : Icons.error_outline, size: 15, color: color),
-              const SizedBox(width: T.s1),
+              const SizedBox(width: D.s1),
               Text(
                 ok ? '校验通过' : '$issueCount 个问题',
                 style: theme.textTheme.labelSmall?.copyWith(
@@ -355,7 +355,7 @@ class StepperField extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: theme.inputDecorationTheme.fillColor,
-        borderRadius: BorderRadius.circular(T.radiusSm),
+        borderRadius: BorderRadius.circular(D.radiusSm),
       ),
       child: Row(
         children: <Widget>[
@@ -401,7 +401,7 @@ class BottomActionBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(T.s4, T.s2, T.s4, T.s2),
+          padding: const EdgeInsets.fromLTRB(D.s4, D.s2, D.s4, D.s2),
           child: Row(
             children: <Widget>[
               if (leading != null) leading!,
