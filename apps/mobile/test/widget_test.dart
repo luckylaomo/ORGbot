@@ -6,14 +6,14 @@ import 'package:changsheng_studio/widgets/common.dart';
 void main() {
   group('主题构建', () {
     test('浅色与深色主题都能正常构建', () {
-      for (final seed in T.accentPresets) {
+      for (final seed in D.accentPresets) {
         expect(AppTheme.light(seed).colorScheme.brightness, Brightness.light);
         expect(AppTheme.dark(seed).colorScheme.brightness, Brightness.dark);
       }
     });
 
     test('主色预设数量与设置页选项一致', () {
-      expect(T.accentPresets.length, greaterThanOrEqualTo(6));
+      expect(D.accentPresets.length, greaterThanOrEqualTo(6));
     });
   });
 
