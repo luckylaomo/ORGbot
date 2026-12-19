@@ -2,7 +2,9 @@
 library;
 
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -42,12 +44,22 @@ class _PluginsPageState extends State<PluginsPage> {
           IconButton(
             tooltip: '导入插件包',
             icon: const Icon(Icons.file_upload_outlined),
-            onPressed: () => _importFromClipboardOrPath(context),
+            onPressed: _pickAndInstall,
           ),
           IconButton(
             tooltip: '开发文档',
             icon: const Icon(Icons.menu_book_outlined),
             onPressed: () => _openDocs(context),
+          ),
+          PopupMenuButton<String>(
+            onSelected: (v) {
+              if (v == 'path') _importFromPathManually();
+              if (v == 'docs') _openDocs(context);
+            },
+            itemBuilder: (ctx) => const <PopupMenuEntry<String>>[
+              PopupMenuItem<String>(value: 'path', child: Text('按路径导入（进阶）')),
+              PopupMenuItem<String>(value: 'docs', child: Text('插件开发文档')),
+            ],
           ),
         ],
       ),
@@ -70,7 +82,7 @@ class _PluginsPageState extends State<PluginsPage> {
               title: '还没有插件',
               message: '插件是一个 zip 包，里面有界面定义和内容数据。\n可以从市场下载，或导入本地文件。',
               action: FilledButton.icon(
-                onPressed: () => _importFromClipboardOrPath(context),
+                onPressed: _pickAndInstall,
                 icon: const Icon(Icons.file_upload_outlined, size: 18),
                 label: const Text('导入插件包'),
               ),
@@ -119,7 +131,7 @@ class _PluginsPageState extends State<PluginsPage> {
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _importFromClipboardOrPath(context),
+        onPressed: _pickAndInstall,
         icon: const Icon(Icons.add),
         label: const Text('导入'),
       ),
@@ -132,64 +144,103 @@ class _PluginsPageState extends State<PluginsPage> {
     );
   }
 
-  /// 从文件路径导入。手机上没有通用文件选择器时，退化为从剪贴板读取路径。
-  Future<void> _importFromClipboardOrPath(BuildContext context) async {
+  /// 通过系统文件选择器导入。
+  ///
+  /// 为什么必须用它：Android 11+ 启用了分区存储，App 即使拿到
+  /// READ_EXTERNAL_STORAGE 也无法用普通路径打开共享存储里的任意文件，
+  /// 直接 File(path) 读会抛 Permission denied (errno 13)。
+  /// SAF（Storage Access Framework）由系统代为授权，不需要任何存储权限。
+  Future<void> _pickAndInstall() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: <String>['zip'],
+        withData: true, // 直接拿字节，避免再走一次路径读取
+        allowMultiple: false,
+      );
+      if (result == null || result.files.isEmpty) return; // 用户取消
+
+      final file = result.files.first;
+      var bytes = file.bytes;
+
+      // 个别机型只返回路径不给字节，这时才回退到读文件。
+      if (bytes == null && file.path != null) {
+        final f = File(file.path!);
+        if (await f.exists()) bytes = await f.readAsBytes();
+      }
+      if (bytes == null) {
+        _toast('读不到文件内容');
+        return;
+      }
+      await _installBytes(bytes, file.name);
+    } on PluginFormatException catch (err) {
+      _toast('不是有效的插件包：${err.message}');
+    } catch (err) {
+      _toast('导入失败：$err');
+    }
+  }
+
+  Future<void> _installBytes(Uint8List bytes, String name) async {
+    if (bytes.isEmpty) {
+      _toast('$name 是空文件');
+      return;
+    }
+    final installed = await _store.installFromZip(bytes);
+    if (!mounted) return;
+    _toast('已安装「${installed.manifest.name}」');
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PluginDetailPage(pluginId: installed.id),
+      ),
+    );
+  }
+
+  /// 备用导入：手工填路径。
+  ///
+  /// 只在文件位于 App 自己的目录（可以读）时有用。共享存储的路径会失败，
+  /// 所以这里把原因写清楚，避免再次出现"导入失败"却不知道为什么。
+  Future<void> _importFromPathManually() async {
     final controller = TextEditingController();
     final path = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('导入插件包'),
+        title: const Text('按路径导入'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             const Text(
-              '填写 zip 文件在手机上的完整路径，例如：\n/sdcard/Download/org.juzi-1.0.0.zip',
+              'Android 11 起，系统不允许 App 直接读取下载目录里的文件。\n'
+              '请优先用「选择文件」导入。\n\n'
+              '只有位于 App 私有目录的文件可以用路径读取。',
               style: TextStyle(fontSize: 12.5, height: 1.5),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
               autofocus: true,
-              decoration: const InputDecoration(hintText: '/sdcard/Download/xxx.zip'),
+              decoration: const InputDecoration(hintText: '/数据/路径/xxx.zip'),
             ),
           ],
         ),
         actions: <Widget>[
-          TextButton(
-            onPressed: () async {
-              final data = await Clipboard.getData(Clipboard.kTextPlain);
-              controller.text = data?.text?.trim() ?? '';
-            },
-            child: const Text('粘贴'),
-          ),
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('导入'),
+            child: const Text('读取'),
           ),
         ],
       ),
     );
     if (path == null || path.isEmpty) return;
-    await _installFromPath(path);
-  }
-
-  Future<void> _installFromPath(String path) async {
     try {
       final file = File(path);
       if (!await file.exists()) {
-        _toast('找不到文件：$path');
+        _toast('找不到文件');
         return;
       }
-      final bytes = await file.readAsBytes();
-      final installed = await _store.installFromZip(bytes);
-      if (!mounted) return;
-      _toast('已安装「${installed.manifest.name}」');
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => PluginDetailPage(pluginId: installed.id),
-        ),
-      );
+      await _installBytes(await file.readAsBytes(), path.split('/').last);
+    } on PathAccessException {
+      _toast('系统拒绝了访问该路径，请改用「选择文件」');
     } on PluginFormatException catch (err) {
       _toast('不是有效的插件包：${err.message}');
     } catch (err) {

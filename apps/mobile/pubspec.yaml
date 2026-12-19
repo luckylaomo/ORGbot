@@ -11,6 +11,9 @@ dependencies:
   flutter:
     sdk: flutter
   path_provider: ^2.1.3
+  # Android 11+ 分区存储下，读共享存储必须走系统文件选择器（SAF），
+  # 直接用路径 File() 打开会被拒绝（errno 13）。
+  file_picker: ^8.1.2
 
 dev_dependencies:
   flutter_test:
