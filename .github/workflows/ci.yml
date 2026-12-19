@@ -48,6 +48,31 @@ jobs:
         run: |
           flutter create --platforms=android --org com.changsheng --project-name changsheng_studio .
 
+      # flutter create 只把 INTERNET 权限写进 debug/profile 的 manifest，
+      # 主 manifest 里没有 → release 包无法联网，市场必然连不上。
+      # 这里在构建前把权限补进主 manifest。
+      - name: 注入网络权限
+        working-directory: apps/mobile
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          need = [
+              'android.permission.INTERNET',
+              'android.permission.ACCESS_NETWORK_STATE',
+          ]
+          missing = [n for n in need if n not in s]
+          if missing:
+              lines = ''.join(
+                  f'    <uses-permission android:name="{n}"/>\n' for n in missing
+              )
+              idx = s.index('>') + 1
+              s = s[:idx] + '\n' + lines + s[idx:]
+              p.write_text(s)
+          print(p.read_text()[:600])
+          PY
+
       - name: 安装依赖
         working-directory: apps/mobile
         run: flutter pub get

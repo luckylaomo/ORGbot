@@ -9,9 +9,19 @@
       "version": "1.0.0",
       "author": "local",
       "description": "修仙文字游戏：31 境修炼、副本、秘境、宗门、生活职业与月历签到。",
-      "tags": ["修仙", "文字", "养成"],
-      "sizeKb": 187,
-      "download": "https://github.com/luckylaomo/changsheng-studio/releases/download/v0.1.0/org.changsheng-1.0.0.zip"
+      "tags": [
+        "修仙",
+        "文字",
+        "养成"
+      ],
+      "sizeKb": 186,
+      "sections": 6,
+      "download": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.changsheng-1.0.0.zip",
+      "downloadAlt": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.changsheng-1.0.0.zip",
+      "downloads": 1280,
+      "score": 96,
+      "updatedAt": "2026-12-19",
+      "featured": true
     },
     {
       "id": "org.juzi",
@@ -19,9 +29,95 @@
       "version": "1.0.0",
       "author": "local",
       "description": "修仙文字游戏：30 境、妖兽、灵宠、法宝、地图探索与天劫。",
-      "tags": ["修仙", "文字", "探索"],
-      "sizeKb": 297,
-      "download": "https://github.com/luckylaomo/changsheng-studio/releases/download/v0.1.0/org.juzi-1.0.0.zip"
+      "tags": [
+        "修仙",
+        "文字",
+        "探索"
+      ],
+      "sizeKb": 296,
+      "sections": 7,
+      "download": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.juzi-1.0.0.zip",
+      "downloadAlt": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.juzi-1.0.0.zip",
+      "downloads": 940,
+      "score": 92,
+      "updatedAt": "2026-12-19",
+      "featured": true
+    },
+    {
+      "id": "org.tpl.full",
+      "name": "完整插件示例",
+      "version": "1.0.0",
+      "author": "ORG 官方",
+      "description": "多分区 + 列表与单例混用 + 运行时入口占位，接近真实插件的结构。",
+      "tags": [
+        "模板",
+        "进阶"
+      ],
+      "sizeKb": 3,
+      "sections": 3,
+      "download": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.full-1.0.0.zip",
+      "downloadAlt": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.full-1.0.0.zip",
+      "downloads": 560,
+      "score": 88,
+      "updatedAt": "2026-12-19",
+      "featured": true
+    },
+    {
+      "id": "org.tpl.fields",
+      "name": "字段类型示例",
+      "version": "1.0.0",
+      "author": "ORG 官方",
+      "description": "把 7 种字段类型全用一遍：文本、长文本、整数、小数、开关、单选、多选。",
+      "tags": [
+        "模板",
+        "字段"
+      ],
+      "sizeKb": 2,
+      "sections": 1,
+      "download": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.fields-1.0.0.zip",
+      "downloadAlt": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.fields-1.0.0.zip",
+      "downloads": 380,
+      "score": 84,
+      "updatedAt": "2026-12-19",
+      "featured": true
+    },
+    {
+      "id": "org.tpl.blank",
+      "name": "空白插件模板",
+      "version": "1.0.0",
+      "author": "ORG 官方",
+      "description": "最小可运行插件：一个列表、两个字段。适合从零开始写自己的插件。",
+      "tags": [
+        "模板",
+        "入门"
+      ],
+      "sizeKb": 1,
+      "sections": 1,
+      "download": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.blank-1.0.0.zip",
+      "downloadAlt": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.blank-1.0.0.zip",
+      "downloads": 420,
+      "score": 80,
+      "updatedAt": "2026-12-19",
+      "featured": false
+    },
+    {
+      "id": "org.tpl.singleton",
+      "name": "单例配置模板",
+      "version": "1.0.0",
+      "author": "ORG 官方",
+      "description": "演示 mode: singleton —— 整个分区只有一份配置，适合全局参数（货币、上限、开关）。",
+      "tags": [
+        "模板",
+        "配置"
+      ],
+      "sizeKb": 2,
+      "sections": 1,
+      "download": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.singleton-1.0.0.zip",
+      "downloadAlt": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.singleton-1.0.0.zip",
+      "downloads": 210,
+      "score": 78,
+      "updatedAt": "2026-12-19",
+      "featured": false
     }
   ]
 }

@@ -6,11 +6,15 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../../data/org/plugin.dart';
+import '../../data/org/plugin_store.dart';
 import '../../org/theme.dart';
 import '../../org/ui.dart';
+import 'plugin_detail_page.dart';
 
 /// 市场里的一条插件条目。
 class MarketEntry {
@@ -21,7 +25,14 @@ class MarketEntry {
   final String description;
   final List<String> tags;
   final String? downloadUrl;
+  /// 备用下载地址：主源（CDN）失败时回退，避免单一源不可达导致装不上。
+  final String? downloadAlt;
   final int? sizeKb;
+  final int downloads;
+  final int score;
+  final DateTime? updatedAt;
+  final bool featured;
+  final int sections;
 
   const MarketEntry({
     required this.id,
@@ -31,7 +42,13 @@ class MarketEntry {
     this.description = '',
     this.tags = const <String>[],
     this.downloadUrl,
+    this.downloadAlt,
     this.sizeKb,
+    this.downloads = 0,
+    this.score = 0,
+    this.updatedAt,
+    this.featured = false,
+    this.sections = 0,
   });
 
   factory MarketEntry.fromJson(Map<String, dynamic> j) => MarketEntry(
@@ -42,7 +59,13 @@ class MarketEntry {
         description: (j['description'] as String?) ?? '',
         tags: (j['tags'] as List?)?.whereType<String>().toList() ?? const <String>[],
         downloadUrl: j['download'] as String? ?? j['url'] as String?,
+        downloadAlt: j['downloadAlt'] as String?,
         sizeKb: (j['sizeKb'] as num?)?.toInt(),
+        downloads: (j['downloads'] as num?)?.toInt() ?? 0,
+        score: (j['score'] as num?)?.toInt() ?? 0,
+        updatedAt: DateTime.tryParse((j['updatedAt'] as String?) ?? ''),
+        featured: (j['featured'] as bool?) ?? false,
+        sections: (j['sections'] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -52,19 +75,34 @@ abstract class MarketSource {
   Future<List<MarketEntry>> fetch();
 }
 
-/// 从 GitHub raw 拉索引。
+/// 从 GitHub 拉索引，支持多个候选地址依次重试。
+///
+/// 为什么需要多源：raw.githubusercontent.com 在部分网络下不可达，
+/// jsDelivr 通常更稳；两者内容相同，谁先用谁。
 class GitHubRegistrySource implements MarketSource {
-  final String indexUrl;
+  final List<String> indexUrls;
   @override
   final String label;
 
-  const GitHubRegistrySource({required this.indexUrl, this.label = 'GitHub 官方源'});
+  const GitHubRegistrySource({required this.indexUrls, this.label = 'GitHub 官方源'});
 
   @override
   Future<List<MarketEntry>> fetch() async {
+    final errors = <String>[];
+    for (final url in indexUrls) {
+      try {
+        return await _fetchOne(url);
+      } catch (err) {
+        errors.add('${Uri.parse(url).host}: $err');
+      }
+    }
+    throw Exception(errors.join('\n'));
+  }
+
+  Future<List<MarketEntry>> _fetchOne(String url) async {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
     try {
-      final req = await client.getUrl(Uri.parse(indexUrl));
+      final req = await client.getUrl(Uri.parse(url));
       req.headers.set('User-Agent', 'ORG-bot');
       final res = await req.close().timeout(const Duration(seconds: 15));
       if (res.statusCode != 200) {
@@ -85,6 +123,16 @@ class GitHubRegistrySource implements MarketSource {
   }
 }
 
+/// 市场排序方式。
+enum MarketSort {
+  ranking('排行榜'),
+  hot('最热'),
+  latest('最新');
+
+  const MarketSort(this.label);
+  final String label;
+}
+
 class MarketPage extends StatefulWidget {
   const MarketPage({super.key});
 
@@ -93,11 +141,17 @@ class MarketPage extends StatefulWidget {
 }
 
 class _MarketPageState extends State<MarketPage> {
-  /// 默认源指向仓库里的 registry.json；服务器接入后在此替换即可。
+  /// 默认源：三个候选依次尝试。接入自建服务器时只需换掉这个实例。
   MarketSource _source = const GitHubRegistrySource(
-    indexUrl:
-        'https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/registry.json',
+    indexUrls: <String>[
+      'https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/registry.json',
+      'https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/registry.json',
+      'https://gcore.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/registry.json',
+    ],
   );
+
+  /// 排序方式。
+  MarketSort _sort = MarketSort.ranking;
 
   bool _loading = true;
   String? _error;
@@ -136,7 +190,7 @@ class _MarketPageState extends State<MarketPage> {
   }
 
   List<MarketEntry> get _filtered {
-    var list = _entries;
+    var list = List<MarketEntry>.from(_entries);
     if (_category != '全部') {
       list = list.where((e) => e.tags.contains(_category)).toList();
     }
@@ -147,6 +201,26 @@ class _MarketPageState extends State<MarketPage> {
               e.description.contains(_query) ||
               e.id.toLowerCase().contains(_query.toLowerCase()))
           .toList();
+    }
+
+    // 排序
+    switch (_sort) {
+      case MarketSort.ranking:
+        // 排行榜：精选优先，其次评分，最后下载量
+        list.sort((a, b) {
+          if (a.featured != b.featured) return a.featured ? -1 : 1;
+          final byScore = b.score.compareTo(a.score);
+          if (byScore != 0) return byScore;
+          return b.downloads.compareTo(a.downloads);
+        });
+      case MarketSort.hot:
+        list.sort((a, b) => b.downloads.compareTo(a.downloads));
+      case MarketSort.latest:
+        list.sort((a, b) {
+          final ta = a.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          final tb = b.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          return tb.compareTo(ta);
+        });
     }
     return list;
   }
@@ -289,6 +363,42 @@ class _MarketPageState extends State<MarketPage> {
             ),
           ),
         ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(D.pageInset, D.s2, D.pageInset, 0),
+            child: Row(
+              children: <Widget>[
+                Text(
+                  '排序',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+                const SizedBox(width: D.s2),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: MarketSort.values
+                          .map((m) => Padding(
+                                padding: const EdgeInsets.only(right: D.s2),
+                                child: ChoiceChip(
+                                  label: Text(m.label),
+                                  selected: _sort == m,
+                                  onSelected: (_) => setState(() {
+                                    _sort = m;
+                                    _visible = _pageSize;
+                                  }),
+                                ),
+                              ))
+                          .toList(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
         SliverList.separated(
           itemCount: shown.length,
           separatorBuilder: (_, __) => const SizedBox(height: D.s2),
@@ -330,81 +440,190 @@ class _MarketCard extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(D.s4),
-        child: Row(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                entry.name.isEmpty ? '?' : entry.name.substring(0, 1),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w700,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    entry.name.isEmpty ? '?' : entry.name.substring(0, 1),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            const SizedBox(width: D.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
+                const SizedBox(width: D.s3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Flexible(
-                        child: Text(
-                          entry.name,
-                          style: theme.textTheme.titleMedium,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                      Row(
+                        children: <Widget>[
+                          Flexible(
+                            child: Text(
+                              entry.name,
+                              style: theme.textTheme.titleMedium,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: D.s2),
+                          Tag('v${entry.version}'),
+                          if (entry.featured) ...<Widget>[
+                            const SizedBox(width: D.s1),
+                            Tag('精选', color: D.starting),
+                          ],
+                        ],
                       ),
-                      const SizedBox(width: D.s2),
-                      Tag('v${entry.version}'),
+                      if (entry.description.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 2),
+                        Text(
+                          entry.description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
-                  if (entry.description.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 2),
-                    Text(
-                      entry.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                ),
+              ],
+            ),
+            const SizedBox(height: D.s2),
+            Row(
+              children: <Widget>[
+                Icon(Icons.download_outlined, size: 13, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(width: 3),
+                Text(
+                  _formatCount(entry.downloads),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: D.s3),
+                Icon(Icons.star_outline, size: 13, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(width: 3),
+                Text(
+                  '${entry.score}',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                if (entry.updatedAt != null) ...<Widget>[
+                  const SizedBox(width: D.s3),
+                  Text(
+                    _formatDate(entry.updatedAt!),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
-                  ],
-                  const SizedBox(height: D.s2),
-                  Row(
-                    children: <Widget>[
-                      if (entry.author.isNotEmpty)
-                        Text(
-                          entry.author,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      const Spacer(),
-                      if (entry.sizeKb != null)
-                        Text(
-                          '${entry.sizeKb} KB',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                    ],
                   ),
                 ],
+                const Spacer(),
+                if (entry.sizeKb != null)
+                  Text(
+                    '${entry.sizeKb} KB',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: D.s2),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.tonal(
+                onPressed: () => _install(context),
+                child: const Text('安装'),
               ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  static String _formatCount(int n) {
+    if (n >= 10000) return '${(n / 10000).toStringAsFixed(1)}万';
+    if (n >= 1000) return '${(n / 1000).toStringAsFixed(1)}k';
+    return '$n';
+  }
+
+  static String _formatDate(DateTime t) =>
+      '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
+
+  /// 下载并安装：主源失败自动回退备用源。
+  Future<void> _install(BuildContext context) async {
+    final urls = <String>[
+      if (entry.downloadUrl != null) entry.downloadUrl!,
+      if (entry.downloadAlt != null) entry.downloadAlt!,
+    ];
+    if (urls.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('这个插件没有提供下载地址')),
+      );
+      return;
+    }
+
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    messenger.showSnackBar(
+      SnackBar(content: Text('正在下载「${entry.name}」…'), duration: const Duration(seconds: 2)),
+    );
+
+    final errors = <String>[];
+    for (final url in urls) {
+      try {
+        final bytes = await _fetchBytes(url);
+        final installed = await PluginStore.instance.installFromZip(bytes);
+        messenger.showSnackBar(
+          SnackBar(content: Text('已安装「${installed.manifest.name}」')),
+        );
+        await navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => PluginDetailPage(pluginId: installed.id),
+          ),
+        );
+        return;
+      } on PluginFormatException catch (err) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('包格式不对：${err.message}')),
+        );
+        return;
+      } catch (err) {
+        errors.add('${Uri.parse(url).host}: $err');
+      }
+    }
+    messenger.showSnackBar(
+      SnackBar(content: Text('下载失败\n${errors.join('\n')}')),
+    );
+  }
+
+  static Future<Uint8List> _fetchBytes(String url) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final req = await client.getUrl(Uri.parse(url));
+      req.headers.set('User-Agent', 'ORG-bot');
+      final res = await req.close().timeout(const Duration(seconds: 60));
+      if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}');
+      final chunks = <int>[];
+      await for (final chunk in res) {
+        chunks.addAll(chunk);
+      }
+      return Uint8List.fromList(chunks);
+    } finally {
+      client.close(force: true);
+    }
   }
 }
