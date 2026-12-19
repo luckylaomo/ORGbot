@@ -4,19 +4,45 @@
   "title": "技能定义",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "act"],
+  "required": [
+    "id",
+    "name",
+    "act"
+  ],
   "properties": {
-    "id": { "$ref": "common.schema.json#/$defs/id" },
-    "name": { "$ref": "common.schema.json#/$defs/displayName" },
-    "description": { "$ref": "common.schema.json#/$defs/description" },
-    "quality": { "$ref": "common.schema.json#/$defs/quality" },
+    "id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "name": {
+      "$ref": "common.schema.json#/$defs/displayName"
+    },
+    "description": {
+      "$ref": "common.schema.json#/$defs/description"
+    },
+    "quality": {
+      "$ref": "common.schema.json#/$defs/quality"
+    },
     "act": {
       "type": "string",
-      "enum": ["main", "support", "passive"],
+      "enum": [
+        "main",
+        "support",
+        "passive"
+      ],
       "description": "主行动 / 支援行动 / 被动。"
     },
-    "cost": { "type": "integer", "minimum": 0, "maximum": 10, "default": 1 },
-    "cd": { "type": "integer", "minimum": 0, "maximum": 20, "default": 0 },
+    "cost": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "default": 1
+    },
+    "cd": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "default": 0
+    },
     "dmg": {
       "type": "number",
       "minimum": 0,
@@ -25,21 +51,358 @@
     },
     "effect": {
       "type": "object",
+      "description": "附加效果。数值为主；布尔表示开关。字段集合与机器人战斗系统保持一致。",
       "additionalProperties": false,
       "properties": {
-        "shield": { "type": "number", "minimum": 0, "maximum": 1000 },
-        "heal": { "type": "number", "minimum": 0, "maximum": 1000 },
-        "breakPrep": { "type": "number", "minimum": 0, "maximum": 100 },
-        "interrupt": { "type": "boolean", "default": false },
-        "teamDr": { "type": "number", "minimum": 0, "maximum": 100 },
-        "flee": { "type": "boolean", "default": false }
+        "atkDown": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "bossAtkDown": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "bossAtkDownNext": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "bossDmgDown": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "breakPrepPct": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "cheatDeath": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "cleanse": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "cleanseDot": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "cleanseFear": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "cleanseSlow": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "combo": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "copy": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "counter": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "dodge": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "execute": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "executeDmg": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "firstBonus": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "fourSymbol": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "heal": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "hits": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "hot": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "interrupt": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "mark": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "mech": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "mp": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "mpZero": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "negateDanger": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "partDmg": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "partDmgTeam": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "petPart": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "petShare": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "poisonBonus": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "protect": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "resetCd": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "resist": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "reveal": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "revive": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "secondBonus": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "selfWeak": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "shield": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "slow": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "spd": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "spdNext": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "storeDmg": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "summon": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "swap": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "taunt": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "teamDr": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "teamMp": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "teamMpCost": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "teamShield": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "turns": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "weakNext": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "breakPrep": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "flee": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "healPct": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        }
       }
     },
     "target": {
       "type": "string",
-      "enum": ["enemy", "self", "team"],
+      "enum": [
+        "enemy",
+        "self",
+        "team"
+      ],
       "default": "enemy"
     },
-    "x-ext": { "$ref": "common.schema.json#/$defs/xExt" }
+    "x-ext": {
+      "$ref": "common.schema.json#/$defs/xExt"
+    }
   }
 }

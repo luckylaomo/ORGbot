@@ -4,37 +4,113 @@
   "title": "道具定义",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "category"],
+  "required": [
+    "id",
+    "name",
+    "category"
+  ],
   "properties": {
-    "id": { "$ref": "common.schema.json#/$defs/id" },
-    "name": { "$ref": "common.schema.json#/$defs/displayName" },
-    "description": { "$ref": "common.schema.json#/$defs/description" },
+    "id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "name": {
+      "$ref": "common.schema.json#/$defs/displayName"
+    },
+    "description": {
+      "$ref": "common.schema.json#/$defs/description"
+    },
     "category": {
       "type": "string",
-      "enum": ["material", "consumable", "battle", "explore", "cultivate", "cosmetic"],
+      "enum": [
+        "material",
+        "consumable",
+        "battle",
+        "explore",
+        "cultivate",
+        "cosmetic"
+      ],
       "description": "材料 / 消耗品 / 战斗道具 / 探索道具 / 修炼道具 / 外观。"
     },
-    "quality": { "$ref": "common.schema.json#/$defs/quality" },
-    "stackMax": { "type": "integer", "minimum": 1, "maximum": 99999, "default": 999 },
-    "bind": { "type": "boolean", "default": true },
+    "quality": {
+      "$ref": "common.schema.json#/$defs/quality"
+    },
+    "stackMax": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99999,
+      "default": 999
+    },
+    "bind": {
+      "type": "boolean",
+      "default": true
+    },
     "useIn": {
       "type": "array",
-      "items": { "type": "string", "enum": ["battle", "field", "craft", "none"] },
+      "items": {
+        "type": "string",
+        "enum": [
+          "battle",
+          "field",
+          "craft",
+          "none"
+        ]
+      },
       "description": "可用场景。"
     },
     "effect": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "healPct": { "type": "number", "minimum": 0, "maximum": 100 },
-        "expPct": { "type": "number", "minimum": 0, "maximum": 100 },
-        "stamina": { "type": "integer", "minimum": 0, "maximum": 200 },
-        "breakPrep": { "type": "number", "minimum": 0, "maximum": 100 },
-        "revive": { "type": "number", "minimum": 0, "maximum": 100 },
-        "flee": { "type": "boolean", "default": false }
+        "breakPrep": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "flee": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "healPct": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "revive": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "teamDr": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "expPct": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        },
+        "stamina": {
+          "type": [
+            "number",
+            "boolean"
+          ]
+        }
       }
     },
-    "source": { "type": "string", "maxLength": 60 },
-    "x-ext": { "$ref": "common.schema.json#/$defs/xExt" }
+    "source": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "x-ext": {
+      "$ref": "common.schema.json#/$defs/xExt"
+    }
   }
 }

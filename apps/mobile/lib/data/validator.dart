@@ -26,7 +26,7 @@ const Set<String> kBuiltinItems = {
 
 const Set<String> kBuiltinSkills = {'yinqi', 'diaoxi', 'guanmai', 'lieyan', 'xuangui'};
 
-final RegExp _idPattern = RegExp(r'^[a-z][a-z0-9_]{1,47}$');
+final RegExp _idPattern = RegExp(r'^[a-z][a-z0-9_\u4e00-\u9fff]{1,47}$');
 final RegExp _packIdPattern = RegExp(r'^[a-z][a-z0-9_.-]{2,63}$');
 final RegExp _semverPattern = RegExp(r'^\d+\.\d+\.\d+$');
 final RegExp _builtinItemPattern = RegExp(r'^m_(base|stage|elite|boss)_[^\s]{1,8}$');

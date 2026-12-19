@@ -6,8 +6,8 @@
   "$defs": {
     "id": {
       "type": "string",
-      "pattern": "^[a-z][a-z0-9_]{1,47}$",
-      "description": "稳定标识：小写字母开头，仅含小写字母/数字/下划线，2-48 字符。一旦发布不要修改。"
+      "pattern": "^[a-z][a-z0-9_\\u4e00-\\u9fff]{1,47}$",
+      "description": "稳定标识：小写字母开头，仅含小写字母/数字/下划线/中文，2-48 字符。一旦发布不要修改。"
     },
     "displayName": {
       "type": "string",
@@ -22,12 +22,32 @@
     },
     "quality": {
       "type": "string",
-      "enum": ["凡品", "黄品", "玄品", "地品", "天品", "仙品", "神品", "道品", "纪元"],
+      "enum": [
+        "凡品",
+        "黄品",
+        "玄品",
+        "地品",
+        "天品",
+        "仙品",
+        "神品",
+        "道品",
+        "纪元"
+      ],
       "description": "品级，决定词条数量与强化上限。"
     },
-    "positiveInt": { "type": "integer", "minimum": 1 },
-    "nonNegativeInt": { "type": "integer", "minimum": 0 },
-    "percent": { "type": "number", "minimum": 0, "maximum": 100 },
+    "positiveInt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nonNegativeInt": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
     "xExt": {
       "type": "object",
       "description": "扩展字段。社区自定义数据放这里，校验器只做浅层检查，未知键不报错。",
@@ -43,51 +63,113 @@
       "type": "object",
       "description": "基础属性。全部使用整数，避免浮点累积误差。",
       "additionalProperties": false,
-      "required": ["hp", "atk", "def", "spd"],
+      "required": [
+        "hp",
+        "atk",
+        "def",
+        "spd"
+      ],
       "properties": {
-        "hp": { "type": "integer", "minimum": 1, "maximum": 1000000000000 },
-        "atk": { "type": "integer", "minimum": 0, "maximum": 1000000000000 },
-        "def": { "type": "integer", "minimum": 0, "maximum": 1000000000000 },
-        "spd": { "type": "integer", "minimum": 0, "maximum": 100000 }
+        "hp": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000000
+        },
+        "atk": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "def": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "spd": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
       }
     },
     "scaling": {
       "type": "object",
       "description": "按境界缩放。mode=fixed 时使用 statBlock 原值；mode=realm 时按 base + perStage*(stage-1) 计算。",
       "additionalProperties": false,
-      "required": ["mode"],
+      "required": [
+        "mode"
+      ],
       "properties": {
-        "mode": { "type": "string", "enum": ["fixed", "realm"] },
-        "base": { "type": "integer", "minimum": 1, "maximum": 31 },
-        "perStage": { "type": "number", "minimum": 0, "maximum": 5 }
+        "mode": {
+          "type": "string",
+          "enum": [
+            "fixed",
+            "realm"
+          ]
+        },
+        "base": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 31
+        },
+        "perStage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        }
       }
     },
     "dropEntry": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["item", "min", "max"],
+      "required": [
+        "item",
+        "min",
+        "max"
+      ],
       "properties": {
-        "item": { "$ref": "common.schema.json#/$defs/itemRef" },
-        "min": { "$ref": "common.schema.json#/$defs/nonNegativeInt" },
-        "max": { "$ref": "common.schema.json#/$defs/nonNegativeInt" },
-        "chance": { "$ref": "common.schema.json#/$defs/percent" },
+        "item": {
+          "$ref": "common.schema.json#/$defs/itemRef"
+        },
+        "min": {
+          "$ref": "common.schema.json#/$defs/nonNegativeInt"
+        },
+        "max": {
+          "$ref": "common.schema.json#/$defs/nonNegativeInt"
+        },
+        "chance": {
+          "$ref": "common.schema.json#/$defs/percent"
+        },
         "pity": {
           "type": "integer",
           "minimum": 0,
           "maximum": 999,
           "description": "保底次数：连续多少次未掉落则强制掉落一次。0 表示无保底。"
         },
-        "note": { "type": "string", "maxLength": 120 }
+        "note": {
+          "type": "string",
+          "maxLength": 120
+        }
       }
     },
     "rewardEntry": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["item", "amount"],
+      "required": [
+        "item",
+        "amount"
+      ],
       "properties": {
-        "item": { "$ref": "common.schema.json#/$defs/itemRef" },
-        "amount": { "$ref": "common.schema.json#/$defs/positiveInt" },
-        "note": { "type": "string", "maxLength": 120 }
+        "item": {
+          "$ref": "common.schema.json#/$defs/itemRef"
+        },
+        "amount": {
+          "$ref": "common.schema.json#/$defs/positiveInt"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 120
+        }
       }
     }
   }
