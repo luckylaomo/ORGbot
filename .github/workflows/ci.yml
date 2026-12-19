@@ -58,7 +58,8 @@ jobs:
 
       - name: 构建 release APK
         working-directory: apps/mobile
-        run: flutter build apk --release --split-per-abi
+        # 只构建 arm64：产物从 21MB 降到约 8MB，弱网下载更稳
+        run: flutter build apk --release --target-platform android-arm64
 
       - name: 整理产物
         run: |
@@ -68,7 +69,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: changsheng-studio-apk
+          name: orgbot-apk
           path: out/*.apk
           if-no-files-found: error
 
@@ -82,7 +83,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: changsheng-studio-apk
+          name: orgbot-apk
           path: out
 
       - uses: softprops/action-gh-release@v2
