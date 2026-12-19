@@ -142,11 +142,15 @@ class MarketPage extends StatefulWidget {
 
 class _MarketPageState extends State<MarketPage> {
   /// 默认源：三个候选依次尝试。接入自建服务器时只需换掉这个实例。
+  ///
+  /// 顺序很重要：jsDelivr 对 @main 引用有很长的缓存（可达数小时），
+  /// 会把旧版 registry.json 一直吐回来，导致市场显示过期内容。
+  /// raw.githubusercontent 缓存只有几分钟，所以放在最前面。
   MarketSource _source = const GitHubRegistrySource(
     indexUrls: <String>[
-      'https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/registry.json',
       'https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/registry.json',
       'https://gcore.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/registry.json',
+      'https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/registry.json',
     ],
   );
 
