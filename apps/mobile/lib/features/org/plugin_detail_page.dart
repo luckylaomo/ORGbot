@@ -11,6 +11,7 @@ import '../../data/org/plugin_store.dart';
 import '../../org/theme.dart';
 import '../../org/ui.dart';
 import 'card_editor_page.dart';
+import 'plugin_data_page.dart';
 import 'plugin_content_page.dart';
 
 class PluginDetailPage extends StatefulWidget {
@@ -100,6 +101,20 @@ class _PluginDetailPageState extends State<PluginDetailPage> {
                         ),
                       const SizedBox(height: D.s2),
                     ],
+                  ),
+                ),
+                const SizedBox(height: D.s3),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.storage_outlined, size: 20),
+                    title: const Text('数据总览'),
+                    subtitle: const Text('文件统计、引用检查、单文件导出'),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => PluginDataPage(pluginId: plugin.id),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: D.s3),

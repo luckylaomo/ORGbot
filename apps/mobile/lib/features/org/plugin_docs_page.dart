@@ -37,6 +37,75 @@ class PluginDocsPage extends StatelessWidget {
                 'runtime.entry 指向入口脚本，permissions 声明权限。',
           ),
           _DocBlock(
+            '数据文件约定',
+            '所有内容放在 data/ 下，一个文件一类内容，文件名固定可预测：\n'
+                'realms.json（境界）、equipments.json（装备）、techniques.json（功法）\n'
+                'skills.json（技能）、items.json（道具）、shop.json（商店）\n'
+                'monsters.json（怪物）、drops.json（掉落）、quests.json（任务）\n\n'
+                '顶层结构二选一：\n'
+                '  列表  [ {...}, {...} ]   每个元素是一条内容，必须有唯一 id\n'
+                '  对象  { "key": {...} }   适合分组配置，键名即分组名\n\n'
+                '不要用嵌套过深的数组套数组——面板只能编辑一层列表，'
+                '深嵌套在 APP 里改不动。',
+          ),
+          _DocBlock(
+            '字段类型表',
+            'panels.json 的 fields[].kind 只能是这几种：\n\n'
+                'text       单行文本（id 建议加 monospace: true）\n'
+                'longText   多行文本（描述、剧情）\n'
+                'integer    整数（配 min / max）\n'
+                'decimal    小数（掉率、系数）\n'
+                'toggle     开关（布尔）\n'
+                'choice     单选下拉，配 options: ["凡品","黄品"]\n'
+                'multiChoice 多选芯片，值存成字符串数组\n\n'
+                'options 里的值必须和游戏代码里判断的值完全一致，'
+                '否则玩家选了也不生效。',
+          ),
+          _DocBlock(
+            '引用与 id 规则',
+            'id 必须满足：小写字母开头，只含小写字母 / 数字 / 下划线 / 中文，2-48 字符。\n\n'
+                '为什么允许中文：境界材料按境界名生成（m_base_引息），'
+                '强行改拼音会让老存档的 id 对不上。\n\n'
+                '跨文件引用要写完整 id，不要写显示名：\n'
+                '  掉落里的 item  →  items.json 里的 id\n'
+                '  怪物的 skills  →  skills.json 里的 id\n\n'
+                '内置物品（huichun、equip_frag、m_base_* 等）可以直接引用，'
+                '不必在插件里重复定义。数据总览页的「引用检查」会列出断掉的引用。',
+          ),
+          _DocBlock(
+            '扩展字段 x-ext',
+            '插件想加 schema 以外的字段，一律放进 x-ext，不要塞进顶层：\n\n'
+                '{\n'
+                '  "id": "ember_warden",\n'
+                '  "name": "烬河守卫",\n'
+                '  "x-ext": { "community_note": "社区加的自定义字段" }\n'
+                '}\n\n'
+                '这样校验器不会报错，APP 也不认识但会原样保留，'
+                '你的运行时脚本可以随便读。',
+          ),
+          _DocBlock(
+            '版本迁移',
+            '数据结构变了怎么办：\n\n'
+                '1. 提升 org.plugin.json 的 version（语义化版本，如 1.2.0 → 2.0.0）\n'
+                '2. 在插件里带一个 migrate.js，导出 migrate(data) 函数\n'
+                '3. 读取时先判断数据版本，再决定要不要跑迁移\n\n'
+                '不要直接改老数据的字段名——已安装的玩家不会重新安装。\n'
+                '迁移函数要幂等：跑两次结果一样。',
+          ),
+          _DocBlock(
+            '新增一个可编辑分区',
+            '四步：\n\n'
+                '1. 放数据文件：data/quests.json\n'
+                '2. panels.json 的 sections 里加一项：\n'
+                '   { "id":"quests", "label":"任务", "icon":"assignment_outlined",\n'
+                '     "mode":"list", "source":"quests.json",\n'
+                '     "titleField":"name", "subtitleFields":["type","level"],\n'
+                '     "fields":[ ... ] }\n'
+                '3. fields 里按字段类型表填每一项\n'
+                '4. 重新打包：node tools/build-plugins.mjs\n\n'
+                'APP 会自动生成列表页和编辑表单，不需要写任何界面代码。',
+          ),
+          _DocBlock(
             'panels.json · 分区',
             'sections 数组，每个分区描述一类内容：\n'
                 'id / label / icon / mode / source / fields。\n'

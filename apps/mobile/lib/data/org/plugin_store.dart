@@ -44,6 +44,145 @@ class InstalledPlugin {
     await file.parent.create(recursive: true);
     await file.writeAsString(const JsonEncoder.withIndent('  ').convert(data));
   }
+
+  /// 数据目录。
+  Directory get dataDir => Directory('${dir.path}/data');
+
+  /// 列出 data/ 下的全部 json 文件及其规模。
+  ///
+  /// 用于「数据总览」：玩家需要一眼知道插件里到底有多少内容、
+  /// 哪个文件占体积、条目数对不对得上。
+  Future<List<DataFileInfo>> listDataFiles() async {
+    final out = <DataFileInfo>[];
+    final d = dataDir;
+    if (!await d.exists()) return out;
+    await for (final entity in d.list()) {
+      if (entity is! File) continue;
+      if (!entity.path.endsWith('.json')) continue;
+      final name = entity.uri.pathSegments.last;
+      int bytes = 0;
+      try {
+        bytes = await entity.length();
+      } catch (_) {}
+      int? entries;
+      String? shape;
+      try {
+        final parsed = jsonDecode(await entity.readAsString());
+        if (parsed is List) {
+          entries = parsed.length;
+          shape = 'list';
+        } else if (parsed is Map) {
+          entries = parsed.length;
+          shape = 'object';
+        }
+      } catch (_) {
+        shape = 'invalid';
+      }
+      DateTime? modified;
+      try {
+        modified = await entity.lastModified();
+      } catch (_) {}
+      // 卡片文件挂了 6 个，统计时单独归类，不然"条目数"会很怪。
+      final isCard = name.startsWith('card_');
+      out.add(DataFileInfo(
+        name: name,
+        bytes: bytes,
+        entries: entries,
+        shape: shape,
+        modifiedAt: modified,
+        isCard: isCard,
+      ));
+    }
+    out.sort((a, b) => b.bytes.compareTo(a.bytes));
+    return out;
+  }
+
+  /// 读取文件原始 JSON（供导出、搜索、引用检查使用）。
+  Future<Object?> readRaw(String name) async {
+    try {
+      final file = File('${dataDir.path}/$name');
+      if (!await file.exists()) return null;
+      return jsonDecode(await file.readAsString());
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 写回原始 JSON（导入用）。写坏了下次读会返回 null，但不会影响其他文件。
+  Future<void> writeRaw(String name, String content) async {
+    final file = File('${dataDir.path}/$name');
+    await file.parent.create(recursive: true);
+    await file.writeAsString(content);
+  }
+}
+
+/// 一个数据文件的概况。
+class DataFileInfo {
+  final String name;
+  final int bytes;
+  final int? entries;
+  final String? shape; // list | object | invalid
+  final DateTime? modifiedAt;
+  final bool isCard;
+
+  const DataFileInfo({
+    required this.name,
+    required this.bytes,
+    this.entries,
+    this.shape,
+    this.modifiedAt,
+    this.isCard = false,
+  });
+
+  String get displayName {
+    if (isCard) return '卡片 · ${name.replaceFirst('card_', '').replaceFirst('.json', '')}';
+    // 常见文件给个中文名，不认识的直接显示原名。
+    const known = <String, String>{
+      'realms.json': '境界',
+      'equipments.json': '装备',
+      'techniques.json': '功法',
+      'skills.json': '技能',
+      'items.json': '道具',
+      'shop.json': '商店',
+      'drops.json': '掉落',
+      'monsters.json': '怪物',
+      'maps.json': '地图',
+      'pets.json': '灵宠',
+      'treasures.json': '法宝',
+      'events.json': '事件',
+      'fate_events.json': '机缘',
+      'fragments.json': '碎片',
+      'physiques.json': '体质',
+      'quests.json': '任务',
+      'roots.json': '灵根',
+      'secret_events.json': '秘境事件',
+      'secrets.json': '秘境',
+      'titles.json': '称号',
+      'tower.json': '试炼塔',
+      'chapters.json': '章节',
+      'daoxin.json': '道心',
+      'encounters.json': '奇遇',
+      'minigames.json': '小游戏',
+      'npc.json': '人物',
+      'origins.json': '出身',
+      'sect.json': '宗门',
+      'welcome.json': '欢迎语',
+    };
+    return known[name] ?? name;
+  }
+
+  String get sizeText {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '${(bytes / 1024 / 1024).toStringAsFixed(2)} MB';
+  }
+
+  String get shapeText => switch (shape) {
+        'list' => '列表',
+        'object' => '对象',
+        'invalid' => '解析失败',
+        _ => '—',
+      };
 }
 
 class PluginStore extends ChangeNotifier {
