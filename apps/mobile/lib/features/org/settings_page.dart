@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../data/org/settings.dart';
 import '../../org/theme.dart';
 import 'plugin_docs_page.dart';
 import '../../org/ui.dart';
@@ -15,8 +16,9 @@ class OrgSettingsPage extends StatefulWidget {
 }
 
 class _OrgSettingsPageState extends State<OrgSettingsPage> {
-  bool _animations = true;
   bool _rootMode = false;
+
+  OrgSettings get _s => OrgSettings.instance;
 
   @override
   Widget build(BuildContext context) {
@@ -29,19 +31,25 @@ class _OrgSettingsPageState extends State<OrgSettingsPage> {
           _Card(
             title: '外观',
             children: <Widget>[
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('主题'),
-                subtitle: const Text('跟随系统'),
-                trailing: const Icon(Icons.chevron_right, size: 18),
-                onTap: () {},
+              ListenableBuilder(
+                listenable: _s,
+                builder: (context, _) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('主题'),
+                  subtitle: Text(_s.themeModeLabel),
+                  trailing: const Icon(Icons.chevron_right, size: 18),
+                  onTap: () => _pickTheme(context),
+                ),
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _animations,
-                title: const Text('界面动画'),
-                subtitle: const Text('关闭后列表不再错峰入场，弱机型更省电'),
-                onChanged: (v) => setState(() => _animations = v),
+              ListenableBuilder(
+                listenable: _s,
+                builder: (context, _) => SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _s.animations,
+                  title: const Text('界面动画'),
+                  subtitle: const Text('关闭后列表不再错峰入场，弱机型更省电'),
+                  onChanged: _s.setAnimations,
+                ),
               ),
             ],
           ),
@@ -197,4 +205,70 @@ class _ShortcutRow extends StatelessWidget {
       onTap: onTap,
     );
   }
+}
+
+/// 主题选择：模式 + 强调色。
+void _pickTheme(BuildContext context) {
+  final settings = OrgSettings.instance;
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(D.pageInset, 0, D.pageInset, D.s4),
+        child: ListenableBuilder(
+          listenable: settings,
+          builder: (ctx, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text('外观', style: Theme.of(ctx).textTheme.titleMedium),
+              const SizedBox(height: D.s3),
+              SegmentedButton<ThemeMode>(
+                segments: const <ButtonSegment<ThemeMode>>[
+                  ButtonSegment<ThemeMode>(value: ThemeMode.system, label: Text('跟随系统')),
+                  ButtonSegment<ThemeMode>(value: ThemeMode.light, label: Text('浅色')),
+                  ButtonSegment<ThemeMode>(value: ThemeMode.dark, label: Text('深色')),
+                ],
+                selected: <ThemeMode>{settings.themeMode},
+                showSelectedIcon: false,
+                onSelectionChanged: (v) => settings.setThemeMode(v.first),
+              ),
+              const SizedBox(height: D.s4),
+              Text('强调色', style: Theme.of(ctx).textTheme.bodySmall),
+              const SizedBox(height: D.s2),
+              Wrap(
+                spacing: D.s3,
+                runSpacing: D.s3,
+                children: D.accentPresets.asMap().entries.map((e) {
+                  final selected = e.key == settings.accentIndex;
+                  return GestureDetector(
+                    onTap: () => settings.setAccent(e.key),
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: e.value,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: selected
+                              ? Theme.of(ctx).colorScheme.onSurface
+                              : Colors.transparent,
+                          width: 2.5,
+                        ),
+                      ),
+                      child: selected
+                          ? const Icon(Icons.check, size: 20, color: Colors.white)
+                          : null,
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: D.s2),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

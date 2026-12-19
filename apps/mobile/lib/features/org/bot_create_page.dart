@@ -123,7 +123,10 @@ class _BotCreatePageState extends State<BotCreatePage> {
             title: const Text('QQ 官方机器人'),
             subtitle: const Text('通过 QQ 开放平台接入，支持群聊与单聊'),
             trailing: const Icon(Icons.check_circle, color: D.online),
-            onTap: () {},
+            // 目前只支持 QQ 官方机器人，点击给个明确反馈，不要静默无响应。
+            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('当前版本只支持 QQ 官方机器人')),
+            ),
           ),
         ),
         const SizedBox(height: D.s3),
