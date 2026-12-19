@@ -358,7 +358,9 @@ class _FieldEditor extends StatelessWidget {
         );
 
       case PluginFieldKind.multiChoice:
-        final selected = (value is List ? value.whereType<String>().toSet() : <String>{});
+        // 实例字段不会因为 is 判断被提升，必须先取局部变量。
+        final raw = value;
+        final selected = raw is List ? raw.whereType<String>().toSet() : <String>{};
         return Wrap(
           spacing: D.s2,
           runSpacing: D.s2,

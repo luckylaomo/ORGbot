@@ -6,10 +6,10 @@ import 'package:flutter/material.dart';
 import '../../data/org/bot.dart';
 import '../../data/org/plugin_store.dart';
 import '../../org/theme.dart';
-import '../features/org/bots_page.dart';
-import '../features/org/market_page.dart';
-import '../features/org/plugins_page.dart';
-import '../features/org/settings_page.dart';
+import 'bots_page.dart';
+import 'market_page.dart';
+import 'plugins_page.dart';
+import 'settings_page.dart';
 
 class OrgHome extends StatefulWidget {
   const OrgHome({super.key});
