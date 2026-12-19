@@ -56,7 +56,7 @@ void main() {
 
     testWidgets('标签组件渲染文字', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: Tag(text: '在线'))),
+        const MaterialApp(home: Scaffold(body: Tag('在线'))),
       );
       expect(find.text('在线'), findsOneWidget);
     });
