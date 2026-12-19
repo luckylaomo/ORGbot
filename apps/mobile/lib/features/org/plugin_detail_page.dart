@@ -1,0 +1,348 @@
+/// 插件详情：分区入口、数据统计、安装到机器人、导出与卸载。
+library;
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+
+import '../../data/org/bot.dart';
+import '../../data/org/plugin.dart';
+import '../../data/org/plugin_store.dart';
+import '../../org/theme.dart';
+import '../../org/ui.dart';
+import 'plugin_content_page.dart';
+
+class PluginDetailPage extends StatefulWidget {
+  final String pluginId;
+  final String? botId;
+
+  const PluginDetailPage({super.key, required this.pluginId, this.botId});
+
+  @override
+  State<PluginDetailPage> createState() => _PluginDetailPageState();
+}
+
+class _PluginDetailPageState extends State<PluginDetailPage> {
+  final PluginStore _plugins = PluginStore.instance;
+  final BotStore _bots = BotStore.instance;
+  Map<String, int> _stats = <String, int>{};
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadStats());
+  }
+
+  Future<void> _loadStats() async {
+    final stats = await _plugins.stats(widget.pluginId);
+    if (mounted) setState(() => _stats = stats);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge(<Listenable>[_plugins, _bots]),
+      builder: (context, _) {
+        final plugin = _plugins.byId(widget.pluginId);
+        if (plugin == null) {
+          return Scaffold(
+            appBar: AppBar(),
+            body: const EmptyView(icon: Icons.help_outline, title: '这个插件已被卸载'),
+          );
+        }
+        final m = plugin.manifest;
+        final theme = Theme.of(context);
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(m.name, overflow: TextOverflow.ellipsis),
+            actions: <Widget>[
+              IconButton(
+                tooltip: '导出为 zip',
+                icon: const Icon(Icons.ios_share),
+                onPressed: _busy ? null : () => _export(plugin),
+              ),
+            ],
+          ),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(D.pageInset, D.s2, D.pageInset, D.bottomSpace),
+            children: <Widget>[
+              _Header(plugin: plugin),
+              const SizedBox(height: D.s3),
+              if (plugin.panels.sections.isNotEmpty) ...<Widget>[
+                Card(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(D.s4, D.s4, D.s4, D.s2),
+                        child: Text('内容', style: theme.textTheme.titleMedium),
+                      ),
+                      for (final section in plugin.panels.sections)
+                        ListTile(
+                          leading: Icon(_iconFor(section.icon), size: 20),
+                          title: Text(section.label),
+                          subtitle: Text(
+                            section.isList ? '${_stats[section.label] ?? 0} 项' : '单份配置',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          trailing: const Icon(Icons.chevron_right, size: 18),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => PluginContentPage(
+                                pluginId: plugin.id,
+                                sectionId: section.id,
+                              ),
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: D.s2),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: D.s3),
+              ],
+              _Permissions(plugin: plugin),
+              const SizedBox(height: D.s3),
+              _InstallTargets(plugin: plugin, botId: widget.botId),
+              const SizedBox(height: D.s3),
+              Card(
+                child: ListTile(
+                  leading: Icon(Icons.delete_outline, color: theme.colorScheme.error),
+                  title: Text('卸载插件', style: TextStyle(color: theme.colorScheme.error)),
+                  subtitle: const Text('只删除插件本身，机器人配置不受影响'),
+                  onTap: _busy ? null : () => _uninstall(plugin),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  IconData _iconFor(String name) => switch (name) {
+        'trending_up' => Icons.trending_up,
+        'shield_outlined' => Icons.shield_outlined,
+        'menu_book_outlined' => Icons.menu_book_outlined,
+        'auto_awesome_outlined' => Icons.auto_awesome_outlined,
+        'inventory_2_outlined' => Icons.inventory_2_outlined,
+        'storefront_outlined' => Icons.storefront_outlined,
+        'cruelty_free_outlined' => Icons.cruelty_free_outlined,
+        'map_outlined' => Icons.map_outlined,
+        'pets_outlined' => Icons.pets_outlined,
+        _ => Icons.widgets_outlined,
+      };
+
+  Future<void> _export(InstalledPlugin plugin) async {
+    setState(() => _busy = true);
+    try {
+      final bytes = await _plugins.exportZip(plugin.id);
+      final dir = Directory('/sdcard/Download/ORG插件');
+      await dir.create(recursive: true);
+      final file = File('${dir.path}/${plugin.manifest.id}-${plugin.manifest.version}.zip');
+      await file.writeAsBytes(bytes, flush: true);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('已导出到 ${file.path}')),
+      );
+    } catch (err) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('导出失败：$err')));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _uninstall(InstalledPlugin plugin) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('卸载插件'),
+        content: Text('「${plugin.manifest.name}」及其数据会从本机删除。'),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(ctx).colorScheme.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('卸载'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _busy = true);
+    // 先从所有机器人上解绑，再删插件目录。
+    for (final bot in _bots.bots) {
+      if (bot.plugins.contains(plugin.id)) {
+        await _bots.detachPlugin(bot.id, plugin.id);
+      }
+    }
+    await _plugins.uninstall(plugin.id);
+    if (mounted) Navigator.pop(context);
+  }
+}
+
+class _Header extends StatelessWidget {
+  final InstalledPlugin plugin;
+
+  const _Header({required this.plugin});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final m = plugin.manifest;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(D.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Container(
+                  width: 54,
+                  height: 54,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(
+                    m.name.isEmpty ? '?' : m.name.substring(0, 1),
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: D.s3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(m.name, style: theme.textTheme.titleLarge),
+                      const SizedBox(height: 2),
+                      Text(
+                        [m.id, 'v${m.version}', if (m.author.isNotEmpty) m.author].join(' · '),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (m.description.isNotEmpty) ...<Widget>[
+              const SizedBox(height: D.s3),
+              Text(m.description, style: theme.textTheme.bodySmall?.copyWith(height: 1.6)),
+            ],
+            if (m.tags.isNotEmpty) ...<Widget>[
+              const SizedBox(height: D.s3),
+              Wrap(
+                spacing: D.s1 + 2,
+                runSpacing: D.s1,
+                children: m.tags.map((t) => Tag(t)).toList(),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Permissions extends StatelessWidget {
+  final InstalledPlugin plugin;
+
+  const _Permissions({required this.plugin});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final perms = plugin.manifest.permissions;
+    if (perms.isEmpty) return const SizedBox.shrink();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(D.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text('权限', style: theme.textTheme.titleMedium),
+            const SizedBox(height: D.s2),
+            for (final p in perms)
+              Padding(
+                padding: const EdgeInsets.only(bottom: D.s1 + 2),
+                child: Row(
+                  children: <Widget>[
+                    Icon(Icons.check_circle_outline, size: 15, color: theme.colorScheme.primary),
+                    const SizedBox(width: D.s2),
+                    Text(plugin.manifest.permissionLabel(p), style: theme.textTheme.bodySmall),
+                    const SizedBox(width: D.s1),
+                    Text(
+                      p,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InstallTargets extends StatelessWidget {
+  final InstalledPlugin plugin;
+  final String? botId;
+
+  const _InstallTargets({required this.plugin, this.botId});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bots = BotStore.instance.bots;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(D.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text('安装到机器人', style: theme.textTheme.titleMedium),
+            const SizedBox(height: D.s2),
+            if (bots.isEmpty)
+              Text(
+                '还没有机器人，先去「机器人」页添加一个。',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              )
+            else
+              for (final bot in bots)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: bot.plugins.contains(plugin.id),
+                  title: Text(bot.name),
+                  subtitle: Text(
+                    bot.plugins.contains(plugin.id) ? '已安装' : '未安装',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  onChanged: (v) async {
+                    if (v) {
+                      await BotStore.instance.attachPlugin(bot.id, plugin.id);
+                    } else {
+                      await BotStore.instance.detachPlugin(bot.id, plugin.id);
+                    }
+                  },
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+}

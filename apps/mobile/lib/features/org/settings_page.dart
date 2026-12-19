@@ -1,0 +1,197 @@
+/// ORG bot 设置页。
+library;
+
+import 'package:flutter/material.dart';
+
+import '../../org/theme.dart';
+import '../../org/ui.dart';
+
+class OrgSettingsPage extends StatefulWidget {
+  const OrgSettingsPage({super.key});
+
+  @override
+  State<OrgSettingsPage> createState() => _OrgSettingsPageState();
+}
+
+class _OrgSettingsPageState extends State<OrgSettingsPage> {
+  bool _animations = true;
+  bool _rootMode = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('设置')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(D.pageInset, D.s2, D.pageInset, D.bottomSpace),
+        children: <Widget>[
+          _Card(
+            title: '外观',
+            children: <Widget>[
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('主题'),
+                subtitle: const Text('跟随系统'),
+                trailing: const Icon(Icons.chevron_right, size: 18),
+                onTap: () {},
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _animations,
+                title: const Text('界面动画'),
+                subtitle: const Text('关闭后列表不再错峰入场，弱机型更省电'),
+                onChanged: (v) => setState(() => _animations = v),
+              ),
+            ],
+          ),
+          const SizedBox(height: D.s3),
+          _Card(
+            title: '权限模式',
+            children: <Widget>[
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _rootMode,
+                title: const Text('root 增强'),
+                subtitle: const Text('仅解锁系统保活、忽略电池优化、开机自启的快捷入口'),
+                onChanged: (v) => setState(() => _rootMode = v),
+              ),
+              if (_rootMode)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: D.s2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      _ShortcutRow(
+                        icon: Icons.battery_alert_outlined,
+                        title: '忽略电池优化',
+                        desc: '避免系统休眠时杀掉运行中的机器人',
+                        onTap: () => _toast('请在系统设置 → 电池 → 应用 里手动设置'),
+                      ),
+                      _ShortcutRow(
+                        icon: Icons.rocket_launch_outlined,
+                        title: '开机自启',
+                        desc: '重启手机后自动恢复运行',
+                        onTap: () => _toast('请在系统设置 → 应用 → 自启动 里手动开启'),
+                      ),
+                      _ShortcutRow(
+                        icon: Icons.push_pin_outlined,
+                        title: '后台保活',
+                        desc: '锁定后台任务，减少被清理',
+                        onTap: () => _toast('请在最近任务里长按本应用锁定'),
+                      ),
+                      const SizedBox(height: D.s2),
+                      Text(
+                        'APP 只提供跳转入口，不会自动修改系统配置，也不会申请 root 权限。',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: D.s3),
+          _Card(
+            title: '开发者',
+            children: <Widget>[
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.menu_book_outlined, size: 20),
+                title: const Text('插件开发文档'),
+                subtitle: const Text('目录结构、字段类型、打包与分发'),
+                trailing: const Icon(Icons.chevron_right, size: 18),
+                onTap: () {},
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.code, size: 20),
+                title: const Text('插件格式版本'),
+                trailing: const Text('orgVersion 1'),
+              ),
+            ],
+          ),
+          const SizedBox(height: D.s3),
+          _Card(
+            title: '关于',
+            children: <Widget>[
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('版本'),
+                trailing: const Text('0.2.0'),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: D.s2),
+                child: Text(
+                  'ORG bot 是机器人管理客户端：机器人跑在 ORG Runtime 宿主上，'
+                  'APP 负责可视化配置、插件管理与下发。',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    height: 1.6,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _toast(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+}
+
+class _Card extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+
+  const _Card({required this.title, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(D.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(title, style: theme.textTheme.titleMedium),
+            const SizedBox(height: D.s2),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ShortcutRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String desc;
+  final VoidCallback onTap;
+
+  const _ShortcutRow({
+    required this.icon,
+    required this.title,
+    required this.desc,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon, size: 20),
+      title: Text(title, style: theme.textTheme.bodyLarge),
+      subtitle: Text(desc, style: const TextStyle(fontSize: 12)),
+      trailing: const Icon(Icons.open_in_new, size: 16),
+      onTap: onTap,
+    );
+  }
+}
