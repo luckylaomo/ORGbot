@@ -4,119 +4,117 @@
   "updatedAt": "2026-12-19",
   "plugins": [
     {
-      "id": "org.changsheng",
-      "name": "长生渡",
-      "version": "1.0.0",
-      "author": "local",
-      "description": "修仙文字游戏：31 境修炼、副本、秘境、宗门、生活职业与月历签到。",
-      "tags": [
-        "修仙",
-        "文字",
-        "养成"
-      ],
-      "sizeKb": 186,
-      "sections": 6,
-      "download": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.changsheng-1.0.0.zip",
-      "downloadAlt": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.changsheng-1.0.0.zip",
-      "downloads": 1280,
-      "score": 96,
-      "updatedAt": "2026-12-19",
-      "featured": true
-    },
-    {
-      "id": "org.juzi",
-      "name": "橘子修仙传",
-      "version": "1.0.0",
-      "author": "local",
-      "description": "修仙文字游戏：30 境、妖兽、灵宠、法宝、地图探索与天劫。",
-      "tags": [
-        "修仙",
-        "文字",
-        "探索"
-      ],
-      "sizeKb": 296,
-      "sections": 7,
-      "download": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.juzi-1.0.0.zip",
-      "downloadAlt": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.juzi-1.0.0.zip",
-      "downloads": 940,
-      "score": 92,
-      "updatedAt": "2026-12-19",
-      "featured": true
-    },
-    {
-      "id": "org.tpl.full",
-      "name": "完整插件示例",
+      "id": "org.tpl.guess",
+      "name": "猜数字小游戏",
       "version": "1.0.0",
       "author": "ORG 官方",
-      "description": "多分区 + 列表与单例混用 + 运行时入口占位，接近真实插件的结构。",
+      "description": "最小可玩的交互示例：玩家猜一个范围内的数字，超过次数判负。演示单例配置。",
       "tags": [
         "模板",
-        "进阶"
-      ],
-      "sizeKb": 3,
-      "sections": 3,
-      "download": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.full-1.0.0.zip",
-      "downloadAlt": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.full-1.0.0.zip",
-      "downloads": 560,
-      "score": 88,
-      "updatedAt": "2026-12-19",
-      "featured": true
-    },
-    {
-      "id": "org.tpl.fields",
-      "name": "字段类型示例",
-      "version": "1.0.0",
-      "author": "ORG 官方",
-      "description": "把 7 种字段类型全用一遍：文本、长文本、整数、小数、开关、单选、多选。",
-      "tags": [
-        "模板",
-        "字段"
-      ],
-      "sizeKb": 2,
-      "sections": 1,
-      "download": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.fields-1.0.0.zip",
-      "downloadAlt": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.fields-1.0.0.zip",
-      "downloads": 380,
-      "score": 84,
-      "updatedAt": "2026-12-19",
-      "featured": true
-    },
-    {
-      "id": "org.tpl.blank",
-      "name": "空白插件模板",
-      "version": "1.0.0",
-      "author": "ORG 官方",
-      "description": "最小可运行插件：一个列表、两个字段。适合从零开始写自己的插件。",
-      "tags": [
-        "模板",
-        "入门"
+        "小游戏"
       ],
       "sizeKb": 1,
       "sections": 1,
-      "download": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.blank-1.0.0.zip",
-      "downloadAlt": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.blank-1.0.0.zip",
-      "downloads": 420,
-      "score": 80,
+      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.guess-1.0.0.zip",
+      "downloadAlt": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.guess-1.0.0.zip",
       "updatedAt": "2026-12-19",
+      "downloads": 1260,
+      "score": 94,
+      "featured": true
+    },
+    {
+      "id": "org.tpl.lottery",
+      "name": "抽奖转盘",
+      "version": "1.0.0",
+      "author": "ORG 官方",
+      "description": "演示小数权重与概率配置，适合做掉落、抽奖类玩法。",
+      "tags": [
+        "模板",
+        "玩法"
+      ],
+      "sizeKb": 2,
+      "sections": 2,
+      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.lottery-1.0.0.zip",
+      "downloadAlt": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.lottery-1.0.0.zip",
+      "updatedAt": "2026-12-19",
+      "downloads": 980,
+      "score": 91,
+      "featured": true
+    },
+    {
+      "id": "org.tpl.checkin",
+      "name": "每日签到",
+      "version": "1.0.0",
+      "author": "ORG 官方",
+      "description": "演示列表分区：按天配置奖励，可增删条目。",
+      "tags": [
+        "模板",
+        "玩法"
+      ],
+      "sizeKb": 1,
+      "sections": 1,
+      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.checkin-1.0.0.zip",
+      "downloadAlt": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.checkin-1.0.0.zip",
+      "updatedAt": "2026-12-19",
+      "downloads": 870,
+      "score": 89,
+      "featured": true
+    },
+    {
+      "id": "org.tpl.idiom",
+      "name": "成语接龙",
+      "version": "1.0.0",
+      "author": "ORG 官方",
+      "description": "演示多选与下拉：给每个成语打标签、选难度。",
+      "tags": [
+        "模板",
+        "小游戏"
+      ],
+      "sizeKb": 1,
+      "sections": 1,
+      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.idiom-1.0.0.zip",
+      "downloadAlt": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.idiom-1.0.0.zip",
+      "updatedAt": "2026-12-19",
+      "downloads": 640,
+      "score": 85,
       "featured": false
     },
     {
-      "id": "org.tpl.singleton",
-      "name": "单例配置模板",
+      "id": "org.tpl.quote",
+      "name": "每日一言",
       "version": "1.0.0",
       "author": "ORG 官方",
-      "description": "演示 mode: singleton —— 整个分区只有一份配置，适合全局参数（货币、上限、开关）。",
+      "description": "最简列表模板：只有文本字段，适合做文案库、公告库。",
       "tags": [
         "模板",
-        "配置"
+        "文案"
       ],
-      "sizeKb": 2,
+      "sizeKb": 1,
       "sections": 1,
-      "download": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.singleton-1.0.0.zip",
-      "downloadAlt": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.singleton-1.0.0.zip",
-      "downloads": 210,
-      "score": 78,
+      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.quote-1.0.0.zip",
+      "downloadAlt": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.quote-1.0.0.zip",
       "updatedAt": "2026-12-19",
+      "downloads": 520,
+      "score": 82,
+      "featured": false
+    },
+    {
+      "id": "org.tpl.dice",
+      "name": "掷骰子",
+      "version": "1.0.0",
+      "author": "ORG 官方",
+      "description": "最简模板：三个字段，演示整数、开关与文本。适合第一次写插件时对照。",
+      "tags": [
+        "模板",
+        "小游戏"
+      ],
+      "sizeKb": 1,
+      "sections": 1,
+      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.dice-1.0.0.zip",
+      "downloadAlt": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.dice-1.0.0.zip",
+      "updatedAt": "2026-12-19",
+      "downloads": 410,
+      "score": 79,
       "featured": false
     }
   ]
