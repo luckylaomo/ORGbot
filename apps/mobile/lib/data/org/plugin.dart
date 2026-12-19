@@ -106,12 +106,33 @@ class PluginSection {
       );
 }
 
+/// 插件里声明的一张卡片。
+class PluginCardRef {
+  final String id;
+  final String name;
+  final String file;
+
+  const PluginCardRef({required this.id, required this.name, required this.file});
+
+  factory PluginCardRef.fromJson(Map<String, dynamic> j) => PluginCardRef(
+        id: (j['id'] as String?) ?? '',
+        name: (j['name'] as String?) ?? (j['id'] as String?) ?? '',
+        file: (j['file'] as String?) ?? '',
+      );
+}
+
 /// 面板定义。
 class PluginPanels {
   final int version;
   final List<PluginSection> sections;
+  /// 卡片声明。没声明就是空列表，老插件不受影响。
+  final List<PluginCardRef> cards;
 
-  const PluginPanels({this.version = 1, this.sections = const <PluginSection>[]});
+  const PluginPanels({
+    this.version = 1,
+    this.sections = const <PluginSection>[],
+    this.cards = const <PluginCardRef>[],
+  });
 
   factory PluginPanels.fromJson(Map<String, dynamic> j) => PluginPanels(
         version: (j['version'] as num?)?.toInt() ?? 1,
@@ -120,6 +141,12 @@ class PluginPanels {
                 .map((e) => PluginSection.fromJson(e.cast<String, dynamic>()))
                 .toList() ??
             const <PluginSection>[],
+        cards: (j['cards'] as List?)
+                ?.whereType<Map>()
+                .map((e) => PluginCardRef.fromJson(e.cast<String, dynamic>()))
+                .where((e) => e.id.isNotEmpty && e.file.isNotEmpty)
+                .toList() ??
+            const <PluginCardRef>[],
       );
 
   PluginSection? byId(String id) {

@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../org/theme.dart';
+import 'plugin_docs_page.dart';
 import '../../org/ui.dart';
 
 class OrgSettingsPage extends StatefulWidget {
@@ -100,9 +101,11 @@ class _OrgSettingsPageState extends State<OrgSettingsPage> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.menu_book_outlined, size: 20),
                 title: const Text('插件开发文档'),
-                subtitle: const Text('目录结构、字段类型、打包与分发'),
+                subtitle: const Text('目录结构、字段类型、卡片、打包与分发'),
                 trailing: const Icon(Icons.chevron_right, size: 18),
-                onTap: () {},
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const PluginDocsPage()),
+                ),
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,

@@ -13,6 +13,7 @@ import '../../data/org/plugin_store.dart';
 import '../../org/theme.dart';
 import '../../org/ui.dart';
 import 'plugin_detail_page.dart';
+import 'plugin_docs_page.dart';
 
 class PluginsPage extends StatefulWidget {
   const PluginsPage({super.key});
@@ -330,88 +331,6 @@ class _PluginCard extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// APP 内置的插件开发文档。
-class PluginDocsPage extends StatelessWidget {
-  const PluginDocsPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('插件开发')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(D.pageInset, D.s2, D.pageInset, D.bottomSpace),
-        children: const <Widget>[
-          _DocBlock('插件是什么', '一个 zip 文件就是一个插件。APP 不含任何插件的硬编码，'
-              '所有界面都由插件自带的 panels.json 描述。'),
-          _DocBlock('目录结构', 'org.plugin.json   清单\n'
-              'ui/panels.json    界面定义\n'
-              'data/*.json       内容数据\n'
-              'runtime/src/      服务端逻辑（可选）\n'
-              'README.md         说明'),
-          _DocBlock('org.plugin.json', '必须包含 id、name、version。\n'
-              'panels 指向界面定义，dataDir 指向数据目录，\n'
-              'runtime.entry 指向入口脚本，permissions 声明权限。'),
-          _DocBlock('panels.json', 'sections 数组，每个分区描述一类内容：\n'
-              'id / label / icon / mode / source / fields。\n'
-              'mode 为 list（可增删条目）或 singleton（单份配置）。\n'
-              'source 是 data/ 下的文件名。'),
-          _DocBlock('字段类型', 'text 单行文本\n'
-              'longText 多行文本\n'
-              'integer 整数（可设 min/max）\n'
-              'decimal 小数\n'
-              'toggle 开关\n'
-              'choice 单选（options 列表）\n'
-              'multiChoice 多选'),
-          _DocBlock('字段示例', '{\n'
-              '  "key": "hpBase",\n'
-              '  "label": "基础气血",\n'
-              '  "kind": "integer",\n'
-              '  "section": "数值",\n'
-              '  "min": 1\n'
-              '}'),
-          _DocBlock('打包与分发', '仓库里 tools/build-plugins.mjs 可以把一个机器人项目\n'
-              '打成 zip。也可以手工按上面的结构压包。\n'
-              '上传到 GitHub Release，市场即可索引。'),
-          _DocBlock('注意事项', '· data/ 里的文件原样保留，APP 只读取不裁剪\n'
-              '· 未知字段不会被删除，保存时原样写回\n'
-              '· id 一旦发布不要修改，否则视为新插件'),
-        ],
-      ),
-    );
-  }
-}
-
-class _DocBlock extends StatelessWidget {
-  final String title;
-  final String body;
-
-  const _DocBlock(this.title, this.body);
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: D.s4),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(D.s4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(title, style: theme.textTheme.titleMedium),
-              const SizedBox(height: D.s2),
-              SelectableText(
-                body,
-                style: theme.textTheme.bodySmall?.copyWith(height: 1.6),
               ),
             ],
           ),

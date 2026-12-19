@@ -10,6 +10,7 @@ import '../../data/org/plugin.dart';
 import '../../data/org/plugin_store.dart';
 import '../../org/theme.dart';
 import '../../org/ui.dart';
+import 'card_editor_page.dart';
 import 'plugin_content_page.dart';
 
 class PluginDetailPage extends StatefulWidget {
@@ -96,6 +97,50 @@ class _PluginDetailPageState extends State<PluginDetailPage> {
                               ),
                             ),
                           ),
+                        ),
+                      const SizedBox(height: D.s2),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: D.s3),
+              ],
+              if (plugin.panels.cards.isNotEmpty) ...<Widget>[
+                Card(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(D.s4, D.s4, D.s4, D.s2),
+                        child: Row(
+                          children: <Widget>[
+                            Text('卡片', style: theme.textTheme.titleMedium),
+                            const SizedBox(width: D.s2),
+                            Text(
+                              '可视化编辑消息与按钮',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      for (final card in plugin.panels.cards)
+                        ListTile(
+                          leading: const Icon(Icons.chat_bubble_outline, size: 20),
+                          title: Text(card.name),
+                          subtitle: Text(card.file, style: const TextStyle(fontSize: 11)),
+                          trailing: const Icon(Icons.chevron_right, size: 18),
+                          onTap: () async {
+                            await Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => CardEditorPage(
+                                  pluginId: plugin.id,
+                                  cardRef: card,
+                                ),
+                              ),
+                            );
+                            if (context.mounted) setState(() {});
+                          },
                         ),
                       const SizedBox(height: D.s2),
                     ],

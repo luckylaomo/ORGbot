@@ -38,6 +38,9 @@ const templates = [
     },
     panels: {
       version: 1,
+      cards: [
+        { id: 'guess_intro', name: '猜数字开场卡', file: 'cards/guess_intro.json' },
+      ],
       sections: [
         {
           id: 'config',
@@ -65,6 +68,26 @@ const templates = [
         tries: 7,
         reward: 100,
         enabled: true,
+      },
+      'cards/guess_intro.json': {
+        version: 1,
+        blocks: [
+          { type: 'title', text: '猜数字' },
+          { type: 'text', text: '我心里有一个 1~100 的数字。' },
+          { type: 'list', items: ['你有 7 次机会', '每次会告诉你大了还是小了'] },
+          { type: 'progress', label: '剩余次数', value: 7, max: 7 },
+          { type: 'divider' },
+          { type: 'quote', text: '猜中了有 100 灵石。' },
+        ],
+        rows: [
+          [
+            { label: '开始', kind: 'command', action: '开始猜数字' },
+            { label: '规则', kind: 'command', action: '猜数字规则' },
+          ],
+          [
+            { label: '放弃', kind: 'event', action: 'sys.act', data: { op: 'guess_quit' } },
+          ],
+        ],
       },
     },
     readme: `# 猜数字小游戏
