@@ -1,9 +1,12 @@
 /// 机器人列表页（ORG bot 首页）。
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../data/org/bot.dart';
+import '../../data/org/probe.dart';
 import '../../org/theme.dart';
 import '../../org/ui.dart';
 import 'bot_create_page.dart';
@@ -19,6 +22,8 @@ class BotsPage extends StatefulWidget {
 class _BotsPageState extends State<BotsPage> {
   final BotStore _store = BotStore.instance;
   bool _loading = true;
+  bool _checking = false;
+  Timer? _poll;
 
   @override
   void initState() {
@@ -26,7 +31,14 @@ class _BotsPageState extends State<BotsPage> {
     // 首帧之后再读，避免 initState 里做异步导致闪烁。
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _store.init();
-      if (mounted) setState(() => _loading = false);
+      if (!mounted) return;
+      setState(() => _loading = false);
+      // 进页面先测一次，之后每 30 秒自动刷新一次。
+      await _refreshAll();
+      _poll?.cancel();
+      _poll = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (mounted && !_checking) _refreshAll();
+      });
     });
   }
 
@@ -66,11 +78,7 @@ class _BotsPageState extends State<BotsPage> {
           final online = bots.where((b) => _store.statusOf(b.id).state == BotRuntimeState.online).length;
 
           return RefreshIndicator(
-            onRefresh: () async {
-              for (final bot in bots) {
-                _store.setStatus(bot.id, await _probe(bot));
-              }
-            },
+            onRefresh: _refreshAll,
             child: ListView(
               padding: const EdgeInsets.fromLTRB(D.pageInset, D.s2, D.pageInset, D.bottomSpace),
               children: <Widget>[
@@ -93,7 +101,7 @@ class _BotsPageState extends State<BotsPage> {
                   Padding(
                     padding: const EdgeInsets.only(top: D.s2),
                     child: Text(
-                      '下拉可重新检测所有机器人的在线状态',
+                      _checking ? '正在检测机器人状态…' : '下拉或等待 30 秒自动重新检测',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
@@ -119,8 +127,21 @@ class _BotsPageState extends State<BotsPage> {
   }
 
   Future<BotStatus> _probe(BotConfig bot) async {
-    // 实际探测由运行时客户端负责；这里先标记为未检测，避免假报在线。
-    return BotStatus.unknown();
+    final result = await probeBot(bot);
+    return result.toStatus();
+  }
+
+  /// 批量检测：逐台探测，边测边刷新界面，让用户看到进度。
+  Future<void> _refreshAll() async {
+    final bots = List<BotConfig>.from(_store.bots);
+    if (bots.isEmpty) return;
+    setState(() => _checking = true);
+    for (final bot in bots) {
+      final status = await _probe(bot);
+      _store.setStatus(bot.id, status);
+      if (mounted) setState(() {});
+    }
+    if (mounted) setState(() => _checking = false);
   }
 
   Future<void> _createBot() async {
