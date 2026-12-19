@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeZip } from './lib/zip.mjs';
+import { changshengCards, juziCards, cardFiles } from './lib/game-cards.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -49,7 +50,7 @@ function walk(dir, base = dir, acc = []) {
  * @param {object} opts.panels    ui/panels.json 内容
  * @param {string[]} [opts.dataFiles] 要包含的 data 文件名（不带路径）
  */
-function buildPlugin({ srcDir, manifest, panels, dataFiles }) {
+function buildPlugin({ srcDir, manifest, panels, dataFiles, extraFiles = [] }) {
   const entries = [];
 
   entries.push({ path: 'org.plugin.json', data: JSON.stringify(manifest, null, 2) });
@@ -64,6 +65,11 @@ function buildPlugin({ srcDir, manifest, panels, dataFiles }) {
       continue;
     }
     entries.push({ path: `data/${name}`, data: fs.readFileSync(file) });
+  }
+
+  // 额外文件（如生成的卡片配置），路径相对插件根目录
+  for (const f of extraFiles) {
+    entries.push({ path: f.path, data: typeof f.data === 'string' ? f.data : JSON.stringify(f.data, null, 2) });
   }
 
   // runtime：整个 src/ 原样搬运
@@ -100,8 +106,18 @@ function buildPlugin({ srcDir, manifest, panels, dataFiles }) {
 
 const QUALITY = ['凡品', '黄品', '玄品', '地品', '天品', '仙品', '神品', '道品', '纪元'];
 
+const CHANGSHENG_CARDS = [
+  { id: 'panel', name: '修士面板', file: 'data/card_panel.json' },
+  { id: 'cultivate', name: '吐纳', file: 'data/card_cultivate.json' },
+  { id: 'battle', name: '战斗回合', file: 'data/card_battle.json' },
+  { id: 'battle_end', name: '战斗结算', file: 'data/card_battle_end.json' },
+  { id: 'dungeon', name: '副本列表', file: 'data/card_dungeon.json' },
+  { id: 'breakthrough', name: '突破', file: 'data/card_breakthrough.json' },
+];
+
 const changshengPanels = {
   version: 1,
+  cards: CHANGSHENG_CARDS,
   sections: [
     {
       id: 'realms',
@@ -226,8 +242,18 @@ const changshengPanels = {
 
 const ELEMENTS = ['金', '木', '水', '火', '土', '风', '雷', '冰', '无'];
 
+const JUZI_CARDS = [
+  { id: 'panel', name: '修士面板', file: 'data/card_panel.json' },
+  { id: 'today', name: '今日', file: 'data/card_today.json' },
+  { id: 'fight', name: '战斗', file: 'data/card_fight.json' },
+  { id: 'alchemy', name: '炼丹', file: 'data/card_alchemy.json' },
+  { id: 'travel', name: '游历', file: 'data/card_travel.json' },
+  { id: 'quest', name: '任务', file: 'data/card_quest.json' },
+];
+
 const juziPanels = {
   version: 1,
+  cards: JUZI_CARDS,
   sections: [
     {
       id: 'realms',
@@ -384,6 +410,7 @@ if (fs.existsSync(CHANGSHENG_DIR)) {
       platform: ['qq'],
     },
     panels: changshengPanels,
+    extraFiles: cardFiles(changshengCards),
     dataFiles: [
       'realms.json', 'equipments.json', 'techniques.json', 'skills.json',
       'items.json', 'shop.json', 'drops.json', 'chapters.json', 'daoxin.json',
@@ -414,6 +441,7 @@ if (fs.existsSync(JUZI_DIR)) {
       platform: ['qq'],
     },
     panels: juziPanels,
+    extraFiles: cardFiles(juziCards),
     dataFiles: [
       'realms.json', 'monsters.json', 'items.json', 'techniques.json',
       'maps.json', 'pets.json', 'treasures.json', 'events.json',
