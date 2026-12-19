@@ -1,7 +1,7 @@
 name: changsheng_studio
-description: 长生渡官方机器人配套配置管理 APP —— 可视化 DIY 怪物、活动、装备、功法并下发。
+description: ORG bot —— 机器人实例管理、插件市场与可视化内容编辑。
 publish_to: none
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
