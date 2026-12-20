@@ -73,6 +73,42 @@ jobs:
           print(p.read_text()[:600])
           PY
 
+      # 前台服务声明：机器人长驻运行离不开它。
+      # 少了这些声明，应用切后台会被系统冻结、网络被掐断（日志表现为 1006 / ECONNABORTED）。
+      - name: 注入前台服务权限与声明
+        working-directory: apps/mobile
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+
+          perms = [
+              'android.permission.FOREGROUND_SERVICE',
+              'android.permission.FOREGROUND_SERVICE_DATA_SYNC',
+              'android.permission.POST_NOTIFICATIONS',
+              'android.permission.WAKE_LOCK',
+          ]
+          missing = [n for n in perms if n not in s]
+          if missing:
+              lines = ''.join(
+                  f'    <uses-permission android:name="{n}"/>\n' for n in missing
+              )
+              idx = s.index('>') + 1
+              s = s[:idx] + '\n' + lines + s[idx:]
+
+          if 'ForegroundService' not in s:
+              svc = (
+                  '        <service\n'
+                  '            android:name="com.pravera.flutter_foreground_task.service.ForegroundService"\n'
+                  '            android:foregroundServiceType="dataSync"\n'
+                  '            android:exported="false" />\n'
+              )
+              s = s.replace('</application>', svc + '    </application>')
+          p.write_text(s)
+          print(s)
+          PY
+
       # 把 Node 运行时作为 jniLibs 打进 APK：系统会按 so 解压到 nativeLibraryDir，
       # 那里是 Android 唯一允许 exec 的位置（应用私有目录被 SELinux 禁止执行）。
       # 换用长期支持分支（24.x）：26 这个构建在多个不同代码路径上都会中止进程，

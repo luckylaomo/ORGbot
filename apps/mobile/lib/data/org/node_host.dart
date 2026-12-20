@@ -19,6 +19,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'bot.dart';
+import 'keep_alive.dart';
 import 'node_runtime.dart';
 import 'zip_reader.dart';
 
@@ -154,6 +155,10 @@ class NodeHost {
         _running.remove(bot.id);
       });
 
+      // 进程还活着就挂上前台服务，让系统别在切后台时把它冻掉。
+      // 少了这一步，用户一切走 socket 就会被掐断（日志里的 1006）。
+      await KeepAlive.start(bot.name);
+
       // 等一小会儿：很多崩溃发生在启动后几百毫秒内（模块加载失败、缺依赖等）。
       // 立刻报"已启动"是假的，宁可多等这一下。
       await Future<void>.delayed(const Duration(milliseconds: 1200));
@@ -189,6 +194,9 @@ class NodeHost {
         if (!p.aliveByPid) break;
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
+    } finally {
+      // 一个都不剩就撤掉前台服务，通知栏跟着消失。
+      if (_running.isEmpty) await KeepAlive.stop();
     }
   }
 
