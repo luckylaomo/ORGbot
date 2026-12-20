@@ -44,6 +44,27 @@ class _BotDetailPageState extends State<BotDetailPage> {
     super.dispose();
   }
 
+  /// 是否本机模式（地址空或指向本机）。
+  bool _isLocal(BotConfig bot) {
+    final host = bot.host.trim();
+    return host.isEmpty || host.contains('127.0.0.1') || host.contains('localhost');
+  }
+
+  /// 状态说明文案。
+  ///
+  /// 本机模式不能显示 HTTP 探测的报错（那是远程模式的东西），
+  /// 否则会出现"已在本机启动"和"连不上 8788"同时出现的矛盾画面。
+  String? _statusDetail(BotStatus status) {
+    final bot = _bots.byId(widget.botId);
+    if (bot == null) return status.detail;
+    if (!_isLocal(bot)) return status.detail;
+    if (status.state == BotRuntimeState.online) {
+      final proc = NodeHost.instance.processOf(bot.id);
+      return proc == null ? '本机运行中' : '本机运行 · pid ${proc.process.pid} · 已运行 ${status.uptimeLabel}';
+    }
+    return '本机未启动。点「启动」在 APP 内直接运行，不需要外部 Node。';
+  }
+
   /// 执行启动/停止/重启，并把结果写到界面上。
   Future<void> _control(String action, String okText) async {
     final bot = _bots.byId(widget.botId);
@@ -52,11 +73,8 @@ class _BotDetailPageState extends State<BotDetailPage> {
       _busy = true;
       _lastAction = null;
     });
-    final host = bot.host.trim();
-    // 本机模式（地址为空或指向 127.0.0.1）直接用内嵌 Node 跑，不走 HTTP。
-    final local = host.isEmpty || host.contains('127.0.0.1') || host.contains('localhost');
-
-    if (local) {
+    // 本机模式直接用内嵌 Node 跑，不走 HTTP。
+    if (_isLocal(bot)) {
       final err = switch (action) {
         'start' => await NodeHost.instance.start(bot),
         'stop' => await NodeHost.instance.stop(bot.id).then((_) => null),
@@ -112,10 +130,7 @@ class _BotDetailPageState extends State<BotDetailPage> {
       setState(() => _logOpen = false);
       return;
     }
-    final host = bot.host.trim();
-    final local = host.isEmpty || host.contains('127.0.0.1') || host.contains('localhost');
-
-    if (local) {
+    if (_isLocal(bot)) {
       // 本机模式：直接读进程缓冲，定时刷新即可。
       setState(() => _logOpen = true);
       _logStream?.stop();
@@ -191,6 +206,7 @@ class _BotDetailPageState extends State<BotDetailPage> {
                 busy: _busy,
                 lastAction: _lastAction,
                 lastOk: _lastOk,
+                localMode: _isLocal(bot),
                 onControl: _control,
               ),
               const SizedBox(height: D.s3),
@@ -334,6 +350,7 @@ class _StatusCard extends StatelessWidget {
   final bool busy;
   final String? lastAction;
   final bool lastOk;
+  final bool localMode;
   final void Function(String action, String okText) onControl;
 
   const _StatusCard({
@@ -341,6 +358,7 @@ class _StatusCard extends StatelessWidget {
     required this.status,
     required this.busy,
     required this.onControl,
+    required this.localMode,
     this.lastAction,
     this.lastOk = true,
   });
@@ -379,10 +397,10 @@ class _StatusCard extends StatelessWidget {
                   ),
               ],
             ),
-            if (status.detail != null) ...<Widget>[
+            if (_statusDetail(status) != null) ...<Widget>[
               const SizedBox(height: D.s1),
               Text(
-                status.detail!,
+                _statusDetail(status)!,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -432,8 +450,10 @@ class _StatusCard extends StatelessWidget {
             ],
             const SizedBox(height: D.s2),
             Text(
-              '运行控制走 ORG Runtime：在宿主上执行 node src/runtime.js，'
-              '地址填它监听的端口（默认 8788）。',
+              // 本机模式直接跑 APK 内置的 Node，不需要任何外部程序。
+              localMode
+                  ? '本机模式：机器人跑在 APP 内，无需外部 Node 或端口。'
+                  : '远程模式：在宿主上执行 node src/runtime.js，地址填它监听的端口（默认 8788）。',
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

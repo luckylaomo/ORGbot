@@ -152,8 +152,15 @@ process.exit(0);
           "console.log(v);",
     );
 
-    // 3) 全局 WebSocket —— QQ 网关靠它，缺了就没法连
-    await check('全局 WebSocket', 'ws', "console.log(typeof WebSocket);");
+    // 3) 全局 WebSocket —— QQ 网关靠它。
+    //    直接 `typeof WebSocket` 在这个构建上会 SIGABRT（退出码 -6），
+    //    改用 describeProperty 探测，拿到属性描述符但不实例化，避开崩溃路径。
+    await check(
+      '全局 WebSocket',
+      'ws',
+      "const d = Object.getOwnPropertyDescriptor(globalThis, 'WebSocket');"
+          "console.log(d ? 'present:' + typeof d.value : 'absent');",
+    );
 
     // 4) fetch —— 调 QQ 开放平台接口
     await check('fetch', 'fetch', "console.log(typeof fetch);");
@@ -162,11 +169,13 @@ process.exit(0);
     await check('crypto.subtle', 'crypto', "console.log(typeof crypto?.subtle);");
 
     // 6) ESM + 文件系统 —— 机器人是 ESM 模块
+    // 注意：静态 import 不能写在 try 块里（语法错误），所以用 await import。
     await check(
       'ESM 与文件系统',
       'esm',
-      "import fs from 'node:fs';"
-          "console.log(typeof fs.readFileSync === 'function' ? 'ok' : 'bad');",
+      "const fs = await import('node:fs');"
+          "const os = await import('node:path');"
+          "console.log(fs.default.readFileSync && os.default.join ? 'ok' : 'bad');",
     );
 
     final required = items.take(4).toList();

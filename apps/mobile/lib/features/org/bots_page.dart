@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../data/org/bot.dart';
+import '../../data/org/node_host.dart';
 import '../../data/org/probe.dart';
 import '../../org/theme.dart';
 import '../../org/ui.dart';
@@ -127,6 +128,28 @@ class _BotsPageState extends State<BotsPage> {
   }
 
   Future<BotStatus> _probe(BotConfig bot) async {
+    // 本机模式：机器人跑在 APP 进程旁边，状态看进程是否存活。
+    // 之前这里无脑发 HTTP，所以下拉刷新一次就把"运行中"覆盖成"已停止"。
+    final host = bot.host.trim();
+    final local = host.isEmpty || host.contains('127.0.0.1') || host.contains('localhost');
+    if (local) {
+      final proc = NodeHost.instance.processOf(bot.id);
+      if (proc != null && NodeHost.instance.isRunning(bot.id)) {
+        return BotStatus(
+          state: BotRuntimeState.online,
+          detail: '本机运行 · pid ${proc.process.pid}',
+          pid: proc.process.pid,
+          uptimeSec: proc.uptimeSec,
+          checkedAt: DateTime.now(),
+        );
+      }
+      return BotStatus(
+        state: BotRuntimeState.offline,
+        detail: '本机未启动（点进详情页按「启动」）',
+        checkedAt: DateTime.now(),
+      );
+    }
+
     final result = await probeBot(bot);
     return result.toStatus();
   }
