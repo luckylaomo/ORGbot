@@ -112,6 +112,13 @@ class NodeHost {
     final dir = await _prepareProject(bot);
     if (dir == null) return '解压机器人代码失败';
 
+    // 起新实例前先清掉残留进程，避免自己和自己抢网关会话。
+    final orphans = killOrphanBotProcesses();
+    if (orphans > 0) {
+      // 等它们真的消失
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    }
+
     try {
       final proc = await Process.start(
         node,
@@ -183,6 +190,44 @@ class NodeHost {
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
     }
+  }
+
+  /// 扫描本机所有正在跑机器人入口的进程。
+  ///
+  /// 为什么要这个：如果上一次的进程没被正确杀掉（比如应用被系统回收、
+  /// 或者预检残留），它会继续占着 QQ 网关的会话。新实例连上去就会被
+  /// 「会话已绑在另一个 IP 上」踢掉，表现成"运行中但没反应"。
+  List<int> findBotProcesses() {
+    final pids = <int>[];
+    try {
+      for (final entry in Directory('/proc').listSync()) {
+        if (entry is! Directory) continue;
+        final pid = int.tryParse(entry.path.split('/').last);
+        if (pid == null) continue;
+        // 正在管理的进程不杀，只清残留
+        if (_running.values.any((p) => p.process.pid == pid)) continue;
+        try {
+          // cmdline 的参数用空字节分隔
+          final raw = File('${entry.path}/cmdline').readAsStringSync();
+          if (raw.contains('main.js') && raw.contains('bot')) pids.add(pid);
+        } catch (_) {
+          // 读不到就跳过（别的应用的进程本来就读不到）
+        }
+      }
+    } catch (_) {}
+    return pids;
+  }
+
+  /// 清掉所有残留的机器人进程，返回清掉的个数。
+  int killOrphanBotProcesses() {
+    var killed = 0;
+    for (final pid in findBotProcesses()) {
+      try {
+        Process.killPid(pid, ProcessSignal.sigkill);
+        killed += 1;
+      } catch (_) {}
+    }
+    return killed;
   }
 
   /// 根据机器人装的插件决定跑哪个本体。

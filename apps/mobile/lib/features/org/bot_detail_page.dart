@@ -99,6 +99,11 @@ class _BotDetailPageState extends State<BotDetailPage> {
         _lastOk = err == null;
         _lastAction = err == null ? '已在本机启动' : err.split('\n').first;
       });
+      // 启动后把本机进程数写进日志，便于确认有没有多实例。
+      if (err == null) {
+        final count = NodeHost.instance.findBotProcesses().length + 1;
+        _logs.add('[host] 本机机器人进程数：$count');
+      }
       _bots.setStatus(
         bot.id,
         running
