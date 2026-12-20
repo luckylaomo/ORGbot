@@ -120,6 +120,8 @@ class NodeHost {
         environment: <String, String>{
           if (NodeRuntime.libcxxPath() != null)
             'LD_LIBRARY_PATH': NodeRuntime.nativeLibDir()!,
+          // 机器人自己写一份同步日志，方便出问题时回看。
+          'ORG_LOG_FILE': '${dir.path}/.org_run.log',
         },
       );
 

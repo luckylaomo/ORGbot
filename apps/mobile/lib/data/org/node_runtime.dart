@@ -177,8 +177,11 @@ process.exit(0);
 
       final cmd = StringBuffer();
       if (libcxxPath() != null) cmd.write('LD_LIBRARY_PATH="${nativeLibDir()}" ');
+      // ORG_LOG_FILE 让机器人自己用同步方式写日志。
+      // 只靠 shell 重定向不够：标准输出是异步写，进程秒退会丢内容。
+      cmd.write('ORG_LOG_FILE="${logFile.path}" ');
       cmd.write('"${node}" src/main.js --bot ');
-      cmd.write('> "${logFile.path}" 2>&1');
+      cmd.write('>> "${logFile.path}" 2>&1');
 
       final proc = await Process.start(
         '/system/bin/sh',
