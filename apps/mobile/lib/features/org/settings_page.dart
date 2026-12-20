@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../data/org/node_runtime.dart';
 import '../../data/org/settings.dart';
 import '../../org/theme.dart';
 import 'plugin_docs_page.dart';
@@ -120,6 +121,14 @@ class _OrgSettingsPageState extends State<OrgSettingsPage> {
                 leading: const Icon(Icons.code, size: 20),
                 title: const Text('插件格式版本'),
                 trailing: const Text('orgVersion 1'),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.memory, size: 20),
+                title: const Text('内嵌运行时自检'),
+                subtitle: const Text('检查 APK 里的 Node 能否启动、sqlite 与 WebSocket 是否可用'),
+                trailing: const Icon(Icons.chevron_right, size: 18),
+                onTap: () => _runNodeCheck(context),
               ),
             ],
           ),
@@ -269,6 +278,29 @@ void _pickTheme(BuildContext context) {
           ),
         ),
       ),
+    ),
+  );
+}
+
+/// 内嵌运行时自检：跑一段脚本，把结果原样显示出来。
+void _runNodeCheck(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.showSnackBar(const SnackBar(content: Text('正在检查…')));
+  final result = await NodeRuntime.selfCheck();
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(result.ok ? '运行时可用' : '运行时不可用'),
+      content: SingleChildScrollView(
+        child: SelectableText(
+          result.output,
+          style: const TextStyle(fontFamily: 'monospace', fontSize: 12, height: 1.5),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('关闭')),
+      ],
     ),
   );
 }
