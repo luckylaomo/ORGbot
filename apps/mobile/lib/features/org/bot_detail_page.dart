@@ -85,8 +85,8 @@ class _BotDetailPageState extends State<BotDetailPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const Padding(
-              padding: EdgeInsets.all(16),
+            Padding(
+              padding: const EdgeInsets.all(16),
               child: Text('${admin.label}地址（先在详情页点「启动」）'),
             ),
             for (final a in addresses)
@@ -394,7 +394,7 @@ class _BotDetailPageState extends State<BotDetailPage> {
                         title: Text(p.admin!.label),
                         subtitle: Text(
                           p.admin!.desc.isEmpty
-                              ? '${p.name} 的后台·同一 WiFi 下手机电脑都能打开'
+                              ? '${p.manifest.name} 的后台·同一 WiFi 下手机电脑都能打开'
                               : p.admin!.desc,
                         ),
                         trailing: const Icon(Icons.copy, size: 18),
