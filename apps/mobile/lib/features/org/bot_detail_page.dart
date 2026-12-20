@@ -119,7 +119,14 @@ class _BotDetailPageState extends State<BotDetailPage> {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(D.pageInset, D.s2, D.pageInset, D.bottomSpace),
             children: <Widget>[
-              _StatusCard(bot: bot, status: status),
+              _StatusCard(
+                bot: bot,
+                status: status,
+                busy: _busy,
+                lastAction: _lastAction,
+                lastOk: _lastOk,
+                onControl: _control,
+              ),
               const SizedBox(height: D.s3),
               _Section(
                 title: '已装插件',
@@ -258,8 +265,19 @@ class _BotDetailPageState extends State<BotDetailPage> {
 class _StatusCard extends StatelessWidget {
   final BotConfig bot;
   final BotStatus status;
+  final bool busy;
+  final String? lastAction;
+  final bool lastOk;
+  final void Function(String action, String okText) onControl;
 
-  const _StatusCard({required this.bot, required this.status});
+  const _StatusCard({
+    required this.bot,
+    required this.status,
+    required this.busy,
+    required this.onControl,
+    this.lastAction,
+    this.lastOk = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -309,9 +327,9 @@ class _StatusCard extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   child: FilledButton.tonalIcon(
-                    onPressed: _busy || status.state == BotRuntimeState.online
+                    onPressed: busy || status.state == BotRuntimeState.online
                         ? null
-                        : () => _control('start', '已发送启动指令'),
+                        : () => onControl('start', '已发送启动指令'),
                     icon: const Icon(Icons.play_arrow, size: 18),
                     label: const Text('启动'),
                   ),
@@ -319,9 +337,9 @@ class _StatusCard extends StatelessWidget {
                 const SizedBox(width: D.s2),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: _busy || status.state != BotRuntimeState.online
+                    onPressed: busy || status.state != BotRuntimeState.online
                         ? null
-                        : () => _control('stop', '已停止'),
+                        : () => onControl('stop', '已停止'),
                     icon: const Icon(Icons.stop, size: 18),
                     label: const Text('停止'),
                   ),
@@ -332,17 +350,17 @@ class _StatusCard extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: _busy ? null : () => _control('restart', '正在重启'),
+                onPressed: busy ? null : () => onControl('restart', '正在重启'),
                 icon: const Icon(Icons.restart_alt, size: 18),
                 label: const Text('重启'),
               ),
             ),
-            if (_lastAction != null) ...<Widget>[
+            if (lastAction != null) ...<Widget>[
               const SizedBox(height: D.s2),
               Text(
-                _lastAction!,
+                lastAction!,
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: _lastOk ? const Color(0xFF3F8F5F) : theme.colorScheme.error,
+                  color: lastOk ? const Color(0xFF3F8F5F) : theme.colorScheme.error,
                 ),
               ),
             ],
