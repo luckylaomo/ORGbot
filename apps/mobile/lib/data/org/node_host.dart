@@ -178,15 +178,33 @@ class NodeHost {
     }
   }
 
+  /// 根据机器人装的插件决定跑哪个本体。
+  ///
+  /// 装了橘子修仙传就跑橘子本体，否则跑长生渡本体。
+  /// 两个本体各自带数据与玩法，互不干扰。
+  String _assetFor(BotConfig bot) {
+    final joined = bot.plugins.join(' ').toLowerCase();
+    if (joined.contains('juzi') || joined.contains('橘子')) return 'assets/bot_juzi.zip';
+    return 'assets/bot.zip';
+  }
+
   /// 解压项目并写入 .env。已存在则跳过解压（保留玩家改过的数据）。
   Future<Directory?> _prepareProject(BotConfig bot) async {
     try {
       final docs = await getApplicationSupportDirectory();
       final dir = Directory('${docs.path}/bots/${bot.id}');
       final marker = File('${dir.path}/.ready');
+      final asset = _assetFor(bot);
+
+      // 标记里记下用的哪个本体；换了插件就重新解压。
+      final wantMark = '$asset';
+      final haveMark = await marker.exists() ? (await marker.readAsString()).trim() : '';
+      if (haveMark != wantMark) {
+        if (await dir.exists()) await dir.delete(recursive: true);
+      }
 
       if (!await marker.exists()) {
-        final raw = await rootBundle.load('assets/bot.zip');
+        final raw = await rootBundle.load(_assetFor(bot));
         final archive = readZip(Uint8List.sublistView(raw));
         for (final entry in archive.entries) {
           final target = File('${dir.path}/${entry.path}');
@@ -194,7 +212,7 @@ class NodeHost {
           await target.writeAsBytes(entry.bytes, flush: true);
         }
         await dir.create(recursive: true);
-        await marker.writeAsString(DateTime.now().toIso8601String());
+        await marker.writeAsString(wantMark);
       }
 
       // 完整性校验：解压出来必须是可读的 JS 文本。

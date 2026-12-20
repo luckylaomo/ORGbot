@@ -181,7 +181,9 @@ process.exit(0);
       // 只靠 shell 重定向不够：标准输出是异步写，进程秒退会丢内容。
       cmd.write('ORG_LOG_FILE="${logFile.path}" ');
       cmd.write('"${node}" src/main.js --bot ');
-      cmd.write('>> "${logFile.path}" 2>&1');
+      // 标准输出写到旁边另一个文件：同步日志已经覆盖了同样内容，
+      // 写同一个文件会让每条日志出现两遍。
+      cmd.write('>> "${logFile.path}.stdout" 2>&1');
 
       final proc = await Process.start(
         '/system/bin/sh',
