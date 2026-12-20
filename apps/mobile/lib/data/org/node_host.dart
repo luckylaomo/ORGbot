@@ -100,6 +100,15 @@ class NodeHost {
       return 'APK 里没有 Node 运行时（libnode.so），无法在本机启动';
     }
 
+    // 凭证不全就别起进程了：机器人拿不到 AppID/密钥会立刻退出码 1，
+    // 而且报错信息容易被吞掉，玩家只看到"启动失败"不知道缺什么。
+    if (bot.appId.trim().isEmpty) {
+      return 'AppID 是空的。请在机器人设置里补全 QQ 开放平台的 AppID。';
+    }
+    if (bot.appSecret.trim().isEmpty) {
+      return 'AppSecret 是空的。请在机器人设置里补全密钥——只有 AppID 连不上 QQ。';
+    }
+
     final dir = await _prepareProject(bot);
     if (dir == null) return '解压机器人代码失败';
 

@@ -151,32 +151,63 @@ process.exit(0);
     }
 
     try {
+      final buf = StringBuffer();
+      // 先把环境情况打出来：进程静默退出时，这几行就是唯一的线索。
+      final envFile = File('$projectDir/.env');
+      buf.writeln('[预检] 运行时：${File(node).lengthSync() ~/ 1048576} MB');
+      buf.writeln('[预检] 项目目录：$projectDir');
+      buf.writeln('[预检] 入口文件存在：${File('$projectDir/src/main.js').existsSync()}');
+      buf.writeln('[预检] 配置文件存在：${envFile.existsSync()}');
+      if (envFile.existsSync()) {
+        final txt = envFile.readAsStringSync();
+        String pick(String key) =>
+            RegExp('^$key=(.*)\$', multiLine: true).firstMatch(txt)?.group(1)?.trim() ?? '';
+        final id = pick('QQ_APP_ID');
+        final secret = pick('QQ_APP_SECRET');
+        buf.writeln('[预检] AppID 长度：${id.length}　密钥长度：${secret.length}');
+        if (secret.isEmpty) buf.writeln('[预检] ⚠ 密钥为空，机器人会直接退出');
+      }
+      buf.writeln('[预检] ── 以下为机器人输出 ──');
+
+      // 用 shell 重定向把输出写进文件，再从文件读。
+      // 直接读子进程的管道在某些情况下会丢输出（进程秒退时），
+      // 写文件没有这个竞态，日志一定在。
+      final logFile = File('$projectDir/.org_run.log');
+      if (await logFile.exists()) await logFile.delete();
+
+      final cmd = StringBuffer();
+      if (libcxxPath() != null) cmd.write('LD_LIBRARY_PATH="${nativeLibDir()}" ');
+      cmd.write('"${node}" src/main.js --bot ');
+      cmd.write('> "${logFile.path}" 2>&1');
+
       final proc = await Process.start(
-        node,
-        <String>['src/main.js', '--bot'],
+        '/system/bin/sh',
+        <String>['-c', cmd.toString()],
         workingDirectory: projectDir,
-        environment: <String, String>{
-          if (libcxxPath() != null) 'LD_LIBRARY_PATH': nativeLibDir()!,
-        },
       );
 
-      final buf = StringBuffer();
-      proc.stdout.transform(utf8.decoder).listen(buf.write);
-      proc.stderr.transform(utf8.decoder).listen(buf.write);
-
-      // 等一小会儿，然后再收网。没崩的话主动结束，不留后台进程。
       int? code;
       proc.exitCode.then((c) => code = c);
       await Future<void>.delayed(wait);
       if (code == null) {
         proc.kill(ProcessSignal.sigterm);
-        await Future<void>.delayed(const Duration(milliseconds: 600));
+        await Future<void>.delayed(const Duration(milliseconds: 800));
         if (code == null) proc.kill(ProcessSignal.sigkill);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      }
+
+      // 给文件一点落盘时间，再读。
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      if (await logFile.exists()) {
+        final log = await logFile.readAsString();
+        buf.writeln(log.isEmpty ? '（日志文件是空的）' : log);
+      } else {
+        buf.writeln('（没有生成日志文件，进程可能在启动前就失败了）');
       }
 
       final text = buf.toString().trim();
       final head = code == null ? '（预检结束，进程当时仍在运行）' : '（进程退出，退出码 $code）';
-      return text.isEmpty ? '$head\n没有任何输出' : '$head\n$text';
+      return '$head\n$text';
     } catch (err) {
       return '预检失败：$err';
     }
