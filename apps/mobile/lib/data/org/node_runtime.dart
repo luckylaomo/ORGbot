@@ -17,6 +17,7 @@
 /// 谁崩了都能定位，而且不会互相掩盖。
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 /// 单项检查结果。
