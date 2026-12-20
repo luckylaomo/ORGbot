@@ -44,6 +44,37 @@ class _BotDetailPageState extends State<BotDetailPage> {
     super.dispose();
   }
 
+  /// 选择玩法本体。自动判断认错时，用户可以在这里直接指定。
+  Future<void> _pickEngine(BotConfig bot) async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('选择这个机器人跑哪个玩法'),
+            ),
+            for (final e in NodeHost.engineOptions)
+              ListTile(
+                title: Text(NodeHost.engineLabel(e)),
+                trailing: bot.engine == e ? const Icon(Icons.check, size: 18) : null,
+                onTap: () => Navigator.pop(ctx, e),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || picked == bot.engine) return;
+    setState(() => bot.engine = picked);
+    await _bots.save(bot);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('已切换为${NodeHost.engineLabel(picked)}，下次启动生效')),
+    );
+  }
+
   /// 是否本机模式（地址空或指向本机）。
   bool _isLocal(BotConfig bot) {
     final host = bot.host.trim();
@@ -276,6 +307,14 @@ class _BotDetailPageState extends State<BotDetailPage> {
                   _kv('平台', bot.platform.toUpperCase()),
                   _kv('AppID', bot.appId.isEmpty ? '未填写' : bot.appId),
                   _kv('运行方式', bot.runtimeMode == 'local' ? '本机' : '远程'),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('玩法本体'),
+                    subtitle: Text(NodeHost.engineLabel(bot.engine)),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    onTap: () => _pickEngine(bot),
+                  ),
+                  _kv('服务端口', '${bot.port}'),
                   _kv('地址', bot.hostBase),
                   _kv('令牌', bot.token.isEmpty ? '未设置' : '已设置'),
                 ],

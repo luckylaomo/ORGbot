@@ -21,6 +21,7 @@ import 'package:path_provider/path_provider.dart';
 import 'bot.dart';
 import 'keep_alive.dart';
 import 'node_runtime.dart';
+import 'plugin_store.dart';
 import 'zip_reader.dart';
 
 /// 一个正在运行的机器人实例。
@@ -242,8 +243,32 @@ class NodeHost {
   ///
   /// 装了橘子修仙传就跑橘子本体，否则跑长生渡本体。
   /// 两个本体各自带数据与玩法，互不干扰。
+  /// 玩法本体选择。
+  ///
+  /// 优先用机器人配置里显式指定的 engine；只有设为 auto 时才靠插件判断。
+  /// 之前只靠插件判断，插件装了却没关联到这台机器人时会认错，
+  /// 表现成"装了橘子却跑成长生渡"。
+  static const List<String> engineOptions = <String>['auto', 'changsheng', 'juzi'];
+
+  static String engineLabel(String engine) => switch (engine) {
+        'changsheng' => '长生渡',
+        'juzi' => '橘子修仙传',
+        _ => '按插件自动判断',
+      };
+
   String _assetFor(BotConfig bot) {
-    final joined = bot.plugins.join(' ').toLowerCase();
+    if (bot.engine == 'juzi') return 'assets/bot_juzi.zip';
+    if (bot.engine == 'changsheng') return 'assets/bot.zip';
+
+    // 自动模式：先看这台机器人关联的插件，再看商店里装了哪些，
+    // 只有一个玩法时直接用它，避免"装了却没关联"导致认错。
+    final ids = <String>[...bot.plugins];
+    if (ids.isEmpty) {
+      for (final p in PluginStore.instance.plugins) {
+        ids.add(p.id);
+      }
+    }
+    final joined = ids.join(' ').toLowerCase();
     if (joined.contains('juzi') || joined.contains('橘子')) return 'assets/bot_juzi.zip';
     return 'assets/bot.zip';
   }
@@ -300,6 +325,8 @@ class NodeHost {
         'DB_PATH=./data/changsheng.db',
         'LOG_LEVEL=info',
         // 本机模式下机器人不需要对外开端口，避免和远程模式冲突。
+        // 端口按机器人分配，避免多台机器人抢同一个端口。
+        'BRIDGE_PORT=${bot.port}',
         'BRIDGE_ENABLED=false',
       ].join('\n'));
 

@@ -255,6 +255,38 @@ class _BotCreatePageState extends State<BotCreatePage> {
 
   Future<void> _submit() async {
     setState(() => _saving = true);
+    // 端口冲突先拦下来：两台机器人抢同一个端口，后面启动时必然互相干扰。
+    final port = Uri.tryParse(_host.text.trim())?.port ?? 8788;
+    final conflict = await BotStore.instance.checkPort(port);
+    if (conflict != null) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      final suggest = BotStore.instance.nextFreePort();
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('端口被占用'),
+          content: Text('$conflict\n\n可以改用 $suggest 端口。'),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('我自己改'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                setState(() {
+                  _host.text = 'http://127.0.0.1:$suggest';
+                });
+              },
+              child: Text('用 $suggest'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
     try {
       await BotStore.instance.create(
         name: _name.text.trim(),

@@ -35,6 +35,14 @@ class BotConfig {
   /// 已安装插件的 id 列表。
   List<String> plugins;
 
+  /// 玩法本体：auto（按插件自动判断）/ changsheng / juzi。
+  /// 自动判断偶尔会认错（比如插件装了但没关联到这台机器人），
+  /// 所以给用户一个显式选项，出问题时可以直接指定。
+  String engine;
+
+  /// 服务端口（本机模式每台机器人各占一个，避免互相冲突）。
+  int port;
+
   /// 是否启用 root 增强（仅系统保活相关，与凭证存储无关）
   bool rootEnhanced;
 
@@ -52,6 +60,8 @@ class BotConfig {
     this.token = '',
     this.runtimeMode = 'local',
     List<String>? plugins,
+    this.engine = 'auto',
+    this.port = 8788,
     this.rootEnhanced = false,
     this.enabled = true,
     DateTime? createdAt,
@@ -68,6 +78,8 @@ class BotConfig {
         token: (j['token'] as String?) ?? '',
         runtimeMode: (j['runtimeMode'] as String?) ?? 'local',
         plugins: (j['plugins'] as List?)?.whereType<String>().toList(),
+        engine: (j['engine'] as String?) ?? 'auto',
+        port: (j['port'] as num?)?.toInt() ?? 8788,
         rootEnhanced: (j['rootEnhanced'] as bool?) ?? false,
         enabled: (j['enabled'] as bool?) ?? true,
         createdAt: DateTime.tryParse((j['createdAt'] as String?) ?? '') ?? DateTime.now(),
@@ -83,6 +95,8 @@ class BotConfig {
         'token': token,
         'runtimeMode': runtimeMode,
         'plugins': plugins,
+        'engine': engine,
+        'port': port,
         'rootEnhanced': rootEnhanced,
         'enabled': enabled,
         'createdAt': createdAt.toIso8601String(),
@@ -94,6 +108,8 @@ class BotConfig {
         platform: platform,
         appId: appId,
         appSecret: appSecret,
+        engine: engine,
+        port: port,
         host: host,
         token: token,
         runtimeMode: runtimeMode,
@@ -175,6 +191,42 @@ class BotStore extends ChangeNotifier {
   bool _ready = false;
 
   bool get ready => _ready;
+  /// 找一个没被占用的端口。本机模式下每台机器人各用各的，避免互相冲突。
+  int nextFreePort() {
+    final used = _bots.values.map((b) => b.port).toSet();
+    var p = 8788;
+    while (used.contains(p)) {
+      p += 1;
+      if (p > 8850) break;
+    }
+    return p;
+  }
+
+  /// 异步检查端口占用情况。
+  ///
+  /// 返回 null 表示可用；否则返回一句人类可读的原因，
+  /// 如果是本 APP 里某台机器人占的，会带上它的名字。
+  Future<String?> checkPort(int port, {String? excludeBotId}) async {
+    for (final b in _bots.values) {
+      if (b.id == excludeBotId) continue;
+      if (b.port == port) {
+        final running = b.enabled;
+        return '端口 $port 已被机器人「${b.name}」占用'
+            '${running ? '（正在运行）' : ''}，请换一个端口';
+      }
+    }
+    try {
+      final socket = await Socket.connect('127.0.0.1', port,
+          timeout: const Duration(milliseconds: 500));
+      socket.destroy();
+      return '端口 $port 已被其他程序占用，请换一个端口';
+    } on SocketException {
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   List<BotConfig> get bots => _bots.values.toList()
     ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
@@ -222,6 +274,8 @@ class BotStore extends ChangeNotifier {
     required String name,
     required String appId,
     required String appSecret,
+    String? engine,
+    int? port,
     String host = 'http://127.0.0.1:8788',
     String token = '',
     String runtimeMode = 'local',
@@ -234,6 +288,9 @@ class BotStore extends ChangeNotifier {
       name: name,
       appId: appId,
       appSecret: appSecret,
+      engine: engine ?? 'auto',
+      // 没指定端口就自动挑一个空的，避免两台机器人抢同一个。
+      port: port ?? nextFreePort(),
       host: host,
       token: token,
       runtimeMode: runtimeMode,
