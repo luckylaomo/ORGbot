@@ -2,8 +2,10 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../data/org/bot.dart';
 import '../../data/org/node_host.dart';
@@ -42,6 +44,60 @@ class _BotDetailPageState extends State<BotDetailPage> {
     _logStream?.dispose();
     _localLogTimer?.cancel();
     super.dispose();
+  }
+
+  /// 复制 GM 后台地址。机器人跑起来后浏览器打开就能管理玩家。
+  Future<void> _copyGmAddress(BotConfig bot) async {
+    // GM 端口固定 8888（见机器人 config 的 GM_PORT）。
+    // 本机自己访问用 127.0.0.1，同一个 WiFi 下的电脑要用局域网 IP。
+    final addresses = <String>[
+      'http://127.0.0.1:8888/',
+    ];
+    try {
+      for (final list in (await NetworkInterface.list()).map((i) => i.addresses)) {
+        for (final a in list) {
+          if (a.type == InternetAddressType.IPv4 && !a.isLoopback) {
+            addresses.add('http://${a.address}:8888/');
+          }
+        }
+      }
+    } catch (_) {
+      // 拿不到局域网 IP 就只给本机地址
+    }
+
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('GM 管理后台地址（先在详情页点「启动」）'),
+            ),
+            for (final a in addresses)
+              ListTile(
+                title: Text(a, style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
+                subtitle: a.contains('127.0.0.1')
+                    ? const Text('本机浏览器打开', style: TextStyle(fontSize: 12))
+                    : const Text('同一 WiFi 的电脑/手机打开', style: TextStyle(fontSize: 12)),
+                trailing: const Icon(Icons.copy, size: 18),
+                onTap: () async {
+                  await Clipboard.setData(ClipboardData(text: a));
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('已复制 $a')),
+                    );
+                  }
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
   }
 
   /// 选择玩法本体。自动判断认错时，用户可以在这里直接指定。
@@ -315,6 +371,14 @@ class _BotDetailPageState extends State<BotDetailPage> {
                     onTap: () => _pickEngine(bot),
                   ),
                   _kv('服务端口', '${bot.port}'),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.admin_panel_settings_outlined, size: 20),
+                    title: const Text('GM 管理后台'),
+                    subtitle: const Text('浏览器打开即可管理玩家数据，同一 WiFi 下手机电脑都能用'),
+                    trailing: const Icon(Icons.copy, size: 18),
+                    onTap: () => _copyGmAddress(bot),
+                  ),
                   _kv('地址', bot.hostBase),
                   _kv('令牌', bot.token.isEmpty ? '未设置' : '已设置'),
                 ],

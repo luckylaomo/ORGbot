@@ -97,6 +97,11 @@ jobs:
               idx = s.index('>') + 1
               s = s[:idx] + '\n' + lines + s[idx:]
 
+          # 应用内要访问本机的 http://127.0.0.1（机器人 GM 后台），
+          # Android 9+ 默认禁止明文流量，必须显式放行。
+          if 'usesCleartextTraffic' not in s:
+              s = s.replace('<application', '<application android:usesCleartextTraffic="true"', 1)
+
           if 'ForegroundService' not in s:
               svc = (
                   '        <service\n'
