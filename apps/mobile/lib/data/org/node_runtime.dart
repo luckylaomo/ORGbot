@@ -152,14 +152,17 @@ process.exit(0);
           "console.log(v);",
     );
 
-    // 3) 全局 WebSocket —— QQ 网关靠它。
-    //    直接 `typeof WebSocket` 在这个构建上会 SIGABRT（退出码 -6），
-    //    改用 describeProperty 探测，拿到属性描述符但不实例化，避开崩溃路径。
+    // 3) WebSocket —— QQ 网关靠它。
+    //
+    // 这里刻意**不碰 globalThis.WebSocket**：这个构建上一碰就 SIGABRT（退出码 -6，
+    // 连取属性描述符都会崩）。机器人已经改用随包附带的 ws 包，所以自检也应该
+    // 检测 ws 能不能加载，而不是检测那个坏掉的全局对象。
     await check(
-      '全局 WebSocket',
+      'WebSocket（ws 包）',
       'ws',
-      "const d = Object.getOwnPropertyDescriptor(globalThis, 'WebSocket');"
-          "console.log(d ? 'present:' + typeof d.value : 'absent');",
+      "const ws = await import('ws');"
+          "const C = ws.default || ws.WebSocket || ws;"
+          "console.log(typeof C === 'function' ? 'ok:' + C.name : 'bad');",
     );
 
     // 4) fetch —— 调 QQ 开放平台接口

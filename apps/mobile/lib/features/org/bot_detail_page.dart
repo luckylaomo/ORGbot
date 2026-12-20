@@ -84,10 +84,20 @@ class _BotDetailPageState extends State<BotDetailPage> {
       };
       if (!mounted) return;
       final running = NodeHost.instance.isRunning(bot.id);
+      // 启动失败时把原因塞进日志区并自动展开，省得玩家到处找。
+      if (err != null) {
+        setState(() {
+          _logs
+            ..clear()
+            ..addAll(err.split('\n'));
+          _logOpen = true;
+        });
+        _startLocalLogSync(bot.id);
+      }
       setState(() {
         _busy = false;
         _lastOk = err == null;
-        _lastAction = err ?? (running ? '已在本机启动' : '已停止');
+        _lastAction = err == null ? '已在本机启动' : err.split('\n').first;
       });
       _bots.setStatus(
         bot.id,
@@ -120,6 +130,29 @@ class _BotDetailPageState extends State<BotDetailPage> {
     _bots.setStatus(bot.id, probed.toStatus());
   }
 
+  /// 本机模式：定时把进程缓冲同步到界面。
+  void _startLocalLogSync(String botId) {
+    _logStream?.stop();
+    _logStream = null;
+    _localLogTimer?.cancel();
+    _localLogTimer = Timer.periodic(const Duration(milliseconds: 800), (_) {
+      if (!mounted) return;
+      final host = NodeHost.instance.logsOf(botId);
+      final exit = NodeHost.instance.lastExitOf(botId);
+      // 把最近一次退出信息拼到末尾，进程崩了能看到退出码。
+      final merged = <String>[...host];
+      if (exit != null && !host.any((l) => l.contains('退出码 ${exit.code}'))) {
+        merged.add('[host] 进程已退出，退出码 ${exit.code}');
+      }
+      if (merged.length == _logs.length) return;
+      setState(() {
+        _logs
+          ..clear()
+          ..addAll(merged.length > 300 ? merged.sublist(merged.length - 300) : merged);
+      });
+    });
+  }
+
   /// 开关日志面板。打开时启动增量拉取。
   void _toggleLogs() {
     final bot = _bots.byId(widget.botId);
@@ -131,26 +164,8 @@ class _BotDetailPageState extends State<BotDetailPage> {
       return;
     }
     if (_isLocal(bot)) {
-      // 本机模式：直接读进程缓冲，定时刷新即可。
       setState(() => _logOpen = true);
-      _logStream?.stop();
-      _logStream = LogStream(
-        client: RuntimeClient(bot),
-        onLines: (_) {},
-      );
-      // 用一个轻量定时器把 NodeHost 的缓冲同步过来。
-      _logStream = null;
-      _localLogTimer?.cancel();
-      _localLogTimer = Timer.periodic(const Duration(milliseconds: 800), (_) {
-        if (!mounted) return;
-        final lines = NodeHost.instance.logsOf(bot.id);
-        if (lines.length == _logs.length) return;
-        setState(() {
-          _logs
-            ..clear()
-            ..addAll(lines.length > 300 ? lines.sublist(lines.length - 300) : lines);
-        });
-      });
+      _startLocalLogSync(bot.id);
       return;
     }
 

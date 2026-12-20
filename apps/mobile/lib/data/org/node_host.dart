@@ -53,6 +53,13 @@ class NodeHost {
 
   final Map<String, BotProcess> _running = <String, BotProcess>{};
 
+  /// 最近一次退出信息：botId → (退出码, 最后的输出)。进程崩了要能说出为什么。
+  final Map<String, ({int code, List<String> tail})> _lastExit =
+      <String, ({int code, List<String> tail})>{};
+
+  /// 取最近一次退出信息。
+  ({int code, List<String> tail})? lastExitOf(String botId) => _lastExit[botId];
+
   bool isRunning(String botId) {
     final p = _running[botId];
     if (p == null) return false;
@@ -106,8 +113,22 @@ class NodeHost {
       proc.stderr.transform(utf8.decoder).listen(collect);
       proc.exitCode.then((code) {
         bp.logs.add('[host] 进程退出，退出码 $code');
+        _lastExit[bot.id] = (
+          code: code,
+          tail: bp.logs.length > 12 ? bp.logs.sublist(bp.logs.length - 12) : List<String>.from(bp.logs),
+        );
         _running.remove(bot.id);
       });
+
+      // 等一小会儿：很多崩溃发生在启动后几百毫秒内（模块加载失败、缺依赖等）。
+      // 立刻报"已启动"是假的，宁可多等这一下。
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      if (!isRunning(bot.id)) {
+        final exit = _lastExit[bot.id];
+        final tail = exit?.tail ?? const <String>[];
+        final reason = exit == null ? '进程没能启动' : '进程已退出，退出码 ${exit.code}';
+        return tail.isEmpty ? reason : '$reason\n${tail.join('\n')}';
+      }
 
       return null;
     } catch (err) {
@@ -147,6 +168,17 @@ class NodeHost {
         }
         await dir.create(recursive: true);
         await marker.writeAsString(DateTime.now().toIso8601String());
+      }
+
+      // 完整性校验：解压出来必须是可读的 JS 文本。
+      // 如果 zip 解压出错（压缩方式不支持、目录穿越被拦等），这里能立刻发现，
+      // 而不是等 Node 报一堆语法错误。
+      final entry = File('${dir.path}/src/main.js');
+      if (!await entry.exists()) return null;
+      final head = await entry.readAsString().catchError((_) => '');
+      // main.js 的第一行注释是稳定的特征，用它判断解压是否成功。
+      if (!head.contains('终端模拟器') || !head.contains('import')) {
+        return null;
       }
 
       // 每次启动都重写 .env：玩家可能刚改过凭证。
