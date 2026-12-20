@@ -1,9 +1,12 @@
 /// 机器人详情：运行控制、插件管理、连接设置、root 增强。
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../data/org/bot.dart';
+import '../../data/org/node_host.dart';
 import '../../data/org/probe.dart';
 import '../../data/org/runtime.dart';
 import '../../data/org/plugin_store.dart';
@@ -31,11 +34,13 @@ class _BotDetailPageState extends State<BotDetailPage> {
   /// 日志：只保留最近 300 行，够看问题又不吃内存。
   final List<String> _logs = <String>[];
   LogStream? _logStream;
+  Timer? _localLogTimer;
   bool _logOpen = false;
 
   @override
   void dispose() {
     _logStream?.dispose();
+    _localLogTimer?.cancel();
     super.dispose();
   }
 
@@ -47,6 +52,39 @@ class _BotDetailPageState extends State<BotDetailPage> {
       _busy = true;
       _lastAction = null;
     });
+    final host = bot.host.trim();
+    // 本机模式（地址为空或指向 127.0.0.1）直接用内嵌 Node 跑，不走 HTTP。
+    final local = host.isEmpty || host.contains('127.0.0.1') || host.contains('localhost');
+
+    if (local) {
+      final err = switch (action) {
+        'start' => await NodeHost.instance.start(bot),
+        'stop' => await NodeHost.instance.stop(bot.id).then((_) => null),
+        _ => await NodeHost.instance
+            .stop(bot.id)
+            .then((_) => NodeHost.instance.start(bot)),
+      };
+      if (!mounted) return;
+      final running = NodeHost.instance.isRunning(bot.id);
+      setState(() {
+        _busy = false;
+        _lastOk = err == null;
+        _lastAction = err ?? (running ? '已在本机启动' : '已停止');
+      });
+      _bots.setStatus(
+        bot.id,
+        running
+            ? BotStatus(
+                state: BotRuntimeState.online,
+                detail: '本机运行 · pid ${NodeHost.instance.processOf(bot.id)?.process.pid}',
+                uptimeSec: NodeHost.instance.processOf(bot.id)?.uptimeSec,
+                checkedAt: DateTime.now(),
+              )
+            : BotStatus(state: BotRuntimeState.offline, detail: err, checkedAt: DateTime.now()),
+      );
+      return;
+    }
+
     final client = RuntimeClient(bot);
     final result = switch (action) {
       'start' => await client.start(),
@@ -70,9 +108,37 @@ class _BotDetailPageState extends State<BotDetailPage> {
     if (bot == null) return;
     if (_logOpen) {
       _logStream?.stop();
+      _localLogTimer?.cancel();
       setState(() => _logOpen = false);
       return;
     }
+    final host = bot.host.trim();
+    final local = host.isEmpty || host.contains('127.0.0.1') || host.contains('localhost');
+
+    if (local) {
+      // 本机模式：直接读进程缓冲，定时刷新即可。
+      setState(() => _logOpen = true);
+      _logStream?.stop();
+      _logStream = LogStream(
+        client: RuntimeClient(bot),
+        onLines: (_) {},
+      );
+      // 用一个轻量定时器把 NodeHost 的缓冲同步过来。
+      _logStream = null;
+      _localLogTimer?.cancel();
+      _localLogTimer = Timer.periodic(const Duration(milliseconds: 800), (_) {
+        if (!mounted) return;
+        final lines = NodeHost.instance.logsOf(bot.id);
+        if (lines.length == _logs.length) return;
+        setState(() {
+          _logs
+            ..clear()
+            ..addAll(lines.length > 300 ? lines.sublist(lines.length - 300) : lines);
+        });
+      });
+      return;
+    }
+
     final stream = LogStream(
       client: RuntimeClient(bot),
       onLines: (lines) {

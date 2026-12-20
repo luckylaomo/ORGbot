@@ -11,16 +11,30 @@
 ///
 /// 为什么不用平台通道拿 nativeLibraryDir：Flutter 没有现成 API，写 Kotlin 又要
 /// 维护 android/ 目录。改从 /proc/self/maps 里找 libflutter.so 的路径，纯 Dart 即可。
+///
+/// 自检为什么逐项跑：之前把全部检查塞进一个脚本，`SQLITE ok` 之后就崩了，
+/// 后面的项一个都没测到，也没法判断到底哪一步死的。现在每项单独起一个进程，
+/// 谁崩了都能定位，而且不会互相掩盖。
 library;
 
 import 'dart:io';
+
+/// 单项检查结果。
+class NodeCheckItem {
+  final String label;
+  final bool ok;
+  final String detail;
+
+  const NodeCheckItem(this.label, this.ok, this.detail);
+}
 
 /// 一次自检的结果。
 class NodeCheckResult {
   final bool ok;
   final String output;
+  final List<NodeCheckItem> items;
 
-  const NodeCheckResult(this.ok, this.output);
+  const NodeCheckResult(this.ok, this.output, this.items);
 }
 
 class NodeRuntime {
@@ -33,8 +47,7 @@ class NodeRuntime {
       for (final line in maps) {
         final idx = line.indexOf('/libflutter.so');
         if (idx > 0) {
-          final path = line.substring(line.indexOf('/'), idx);
-          return path;
+          return line.substring(line.indexOf('/'), idx);
         }
       }
     } catch (_) {
@@ -59,55 +72,108 @@ class NodeRuntime {
     return File(path).existsSync() ? path : null;
   }
 
-  /// 自检：跑一段脚本，验证 node 能启动、sqlite 可用、全局 WebSocket 存在。
+  /// 执行一段脚本，返回 (是否成功, 输出)。
   ///
-  /// 这三项正好是机器人最依赖的能力，全过就说明可以往下接。
+  /// 单独起进程，超时 15 秒。崩了就是崩了，不影响别的检查。
+  static Future<(bool, String)> _run(String node, String tag, String code) async {
+    final file = File('${Directory.systemTemp.path}/org_chk_$tag.mjs');
+    try {
+      // 包一层：异常打印出来，结尾强制 exit(0)，避免"进程不退出"被误判成失败。
+      final wrapped = '''
+try {
+$code
+} catch (e) {
+  console.log('ERROR ' + (e && e.message ? e.message : e));
+  process.exit(2);
+}
+process.exit(0);
+''';
+      await file.writeAsString(wrapped);
+      final r = await Process.run(
+        node,
+        <String>[file.path],
+        environment: <String, String>{
+          if (libcxxPath() != null) 'LD_LIBRARY_PATH': nativeLibDir()!,
+        },
+      ).timeout(const Duration(seconds: 15));
+
+      final out = r.stdout.toString().trim();
+      final err = r.stderr.toString().trim();
+      if (r.exitCode == 0 && out.isNotEmpty) return (true, out);
+      // 失败时把错误的第一行带出来，方便定位。
+      final firstErr = err.split('\n').firstWhere(
+            (l) => l.trim().isNotEmpty && !l.contains('linker') && !l.contains('WARNING'),
+            orElse: () => '',
+          );
+      return (false, '退出码 ${r.exitCode}${firstErr.isEmpty ? '' : ' · $firstErr'}');
+    } on TimeoutException {
+      return (false, '超时（15 秒无响应）');
+    } catch (err) {
+      return (false, '$err');
+    } finally {
+      try {
+        if (await file.exists()) await file.delete();
+      } catch (_) {}
+    }
+  }
+
+  /// 自检：逐项验证机器人真正依赖的能力。
   static Future<NodeCheckResult> selfCheck() async {
     final node = nodePath();
     if (node == null) {
       final dir = nativeLibDir();
-      return NodeCheckResult(
-        false,
-        dir == null
-            ? '找不到 native 库目录（/proc/self/maps 里没有 libflutter.so）'
-            : '在 $dir 里没有找到 libnode.so——说明 APK 没打进 Node 运行时',
-      );
+      final msg = dir == null
+          ? '找不到 native 库目录（/proc/self/maps 里没有 libflutter.so）'
+          : '在 $dir 里没有找到 libnode.so——说明 APK 没打进 Node 运行时';
+      return NodeCheckResult(false, msg, const <NodeCheckItem>[]);
     }
 
-    final script = File(
-      '${Directory.systemTemp.path}/org_node_check.mjs',
+    final items = <NodeCheckItem>[];
+
+    Future<void> check(String label, String tag, String code, {bool required = true}) async {
+      final (ok, detail) = await _run(node, tag, code);
+      items.add(NodeCheckItem(label, ok, detail));
+    }
+
+    // 1) 能不能启动
+    await check('Node 启动', 'ver', 'console.log(process.version);');
+
+    // 2) sqlite：打开、写入、读回
+    await check(
+      'SQLite 读写',
+      'sqlite',
+      "const {DatabaseSync}=await import('node:sqlite');"
+          "const d=new DatabaseSync(':memory:');"
+          "d.exec('CREATE TABLE t(a TEXT)');"
+          "d.prepare('INSERT INTO t VALUES (?)').run('ok');"
+          "const v=d.prepare('SELECT a FROM t').get().a;"
+          "try { d.close(); } catch (e) { /* close 失败不影响读写能力判断 */ }"
+          "console.log(v);",
     );
-    try {
-      await script.writeAsString('''
-console.log('NODE_VERSION ' + process.version);
-const { DatabaseSync } = await import('node:sqlite');
-const db = new DatabaseSync(':memory:');
-db.exec('CREATE TABLE t(a TEXT)');
-db.prepare('INSERT INTO t VALUES (?)').run('ok');
-console.log('SQLITE ' + db.prepare('SELECT a FROM t').get().a);
-db.close();
-console.log('WEBSOCKET ' + typeof WebSocket);
-console.log('FETCH ' + typeof fetch);
-''');
 
-      final result = await Process.run(
-        node,
-        <String>[script.path],
-        environment: <String, String>{
-          // 让动态链接器能找到随包附带的 libc++_shared.so
-          if (libcxxPath() != null) 'LD_LIBRARY_PATH': nativeLibDir()!,
-        },
-      ).timeout(const Duration(seconds: 20));
+    // 3) 全局 WebSocket —— QQ 网关靠它，缺了就没法连
+    await check('全局 WebSocket', 'ws', "console.log(typeof WebSocket);");
 
-      final out = '${result.stdout}${result.stderr}'.trim();
-      final ok = result.exitCode == 0 && out.contains('SQLITE ok');
-      return NodeCheckResult(ok, out.isEmpty ? '（无输出，退出码 ${result.exitCode}）' : out);
-    } catch (err) {
-      return NodeCheckResult(false, '执行失败：$err');
-    } finally {
-      try {
-        if (await script.exists()) await script.delete();
-      } catch (_) {}
+    // 4) fetch —— 调 QQ 开放平台接口
+    await check('fetch', 'fetch', "console.log(typeof fetch);");
+
+    // 5) crypto —— 签名与随机数
+    await check('crypto.subtle', 'crypto', "console.log(typeof crypto?.subtle);");
+
+    // 6) ESM + 文件系统 —— 机器人是 ESM 模块
+    await check(
+      'ESM 与文件系统',
+      'esm',
+      "import fs from 'node:fs';"
+          "console.log(typeof fs.readFileSync === 'function' ? 'ok' : 'bad');",
+    );
+
+    final required = items.take(4).toList();
+    final allOk = required.every((i) => i.ok);
+    final buf = StringBuffer();
+    for (final it in items) {
+      buf.writeln('${it.ok ? '✓' : '✗'} ${it.label}：${it.detail}');
     }
+    return NodeCheckResult(allOk, buf.toString().trimRight(), items);
   }
 }

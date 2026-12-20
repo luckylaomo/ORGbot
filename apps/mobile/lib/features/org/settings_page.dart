@@ -288,14 +288,30 @@ void _runNodeCheck(BuildContext context) async {
   messenger.showSnackBar(const SnackBar(content: Text('正在检查…')));
   final result = await NodeRuntime.selfCheck();
   if (!context.mounted) return;
+  final failed = result.items.where((i) => !i.ok).toList();
   await showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(result.ok ? '运行时可用' : '运行时不可用'),
+      title: Text(result.ok ? '运行时可用' : '运行时有问题'),
       content: SingleChildScrollView(
-        child: SelectableText(
-          result.output,
-          style: const TextStyle(fontFamily: 'monospace', fontSize: 12, height: 1.5),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            SelectableText(
+              result.output,
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12, height: 1.6),
+            ),
+            if (!result.ok) ...<Widget>[
+              const SizedBox(height: 12),
+              Text(
+                failed.isEmpty
+                    ? '上面标 ✗ 的项不可用。把这段内容发我，我按缺失的能力调整。'
+                    : '有 ${failed.length} 项不可用：${failed.map((i) => i.label).join('、')}',
+                style: const TextStyle(fontSize: 12),
+              ),
+            ],
+          ],
         ),
       ),
       actions: <Widget>[
