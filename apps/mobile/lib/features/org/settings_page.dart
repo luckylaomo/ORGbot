@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../data/org/node_host.dart';
 import '../../data/org/node_runtime.dart';
 import '../../data/org/settings.dart';
 import '../../org/theme.dart';
@@ -286,7 +287,8 @@ void _pickTheme(BuildContext context) {
 void _runNodeCheck(BuildContext context) async {
   final messenger = ScaffoldMessenger.of(context);
   messenger.showSnackBar(const SnackBar(content: Text('正在检查…')));
-  final result = await NodeRuntime.selfCheck();
+  final projectDir = await NodeHost.instance.anyProjectDir();
+  final result = await NodeRuntime.selfCheck(projectDir: projectDir);
   if (!context.mounted) return;
   final failed = result.items.where((i) => !i.ok).toList();
   await showDialog<void>(

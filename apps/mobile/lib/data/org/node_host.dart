@@ -60,6 +60,22 @@ class NodeHost {
   /// 取最近一次退出信息。
   ({int code, List<String> tail})? lastExitOf(String botId) => _lastExit[botId];
 
+  /// 找一个已解压的机器人项目目录，供自检在正确的模块解析环境下运行。
+  /// 还没有机器人时返回 null，自检会说明"跳过"。
+  Future<String?> anyProjectDir() async {
+    try {
+      final docs = await getApplicationSupportDirectory();
+      final root = Directory('${docs.path}/bots');
+      if (!await root.exists()) return null;
+      await for (final e in root.list()) {
+        if (e is! Directory) continue;
+        // 必须有 node_modules/ws 才算一个可用的项目目录。
+        if (await Directory('${e.path}/node_modules/ws').exists()) return e.path;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   bool isRunning(String botId) {
     final p = _running[botId];
     if (p == null) return false;
@@ -178,6 +194,11 @@ class NodeHost {
       final head = await entry.readAsString().catchError((_) => '');
       // main.js 的第一行注释是稳定的特征，用它判断解压是否成功。
       if (!head.contains('终端模拟器') || !head.contains('import')) {
+        return null;
+      }
+
+      // 依赖也必须落盘，否则连不上 QQ 网关（ws 是唯一通道）。
+      if (!await File('${dir.path}/node_modules/ws/index.js').exists()) {
         return null;
       }
 

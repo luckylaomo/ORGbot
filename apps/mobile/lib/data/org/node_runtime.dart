@@ -76,7 +76,8 @@ class NodeRuntime {
   /// 执行一段脚本，返回 (是否成功, 输出)。
   ///
   /// 单独起进程，超时 15 秒。崩了就是崩了，不影响别的检查。
-  static Future<(bool, String)> _run(String node, String tag, String code) async {
+  static Future<(bool, String)> _run(String node, String tag, String code,
+      {String? workDir}) async {
     final file = File('${Directory.systemTemp.path}/org_chk_$tag.mjs');
     try {
       // 包一层：异常打印出来，结尾强制 exit(0)，避免"进程不退出"被误判成失败。
@@ -93,6 +94,9 @@ process.exit(0);
       final r = await Process.run(
         node,
         <String>[file.path],
+        // 关键：在机器人项目目录里跑，import('ws') 才能解析到 node_modules/ws。
+        // 放在临时目录里跑，模块解析找不到依赖，会误报"ws 不可用"。
+        workingDirectory: workDir,
         environment: <String, String>{
           if (libcxxPath() != null) 'LD_LIBRARY_PATH': nativeLibDir()!,
         },
@@ -101,12 +105,20 @@ process.exit(0);
       final out = r.stdout.toString().trim();
       final err = r.stderr.toString().trim();
       if (r.exitCode == 0 && out.isNotEmpty) return (true, out);
-      // 失败时把错误的第一行带出来，方便定位。
+
+      // 失败时优先用脚本自己打印的 ERROR 行（那是最具体的原因），
+      // 其次才是 stderr 的第一行。
+      final fromOut = out
+          .split('\n')
+          .firstWhere((l) => l.trim().startsWith('ERROR'), orElse: () => '');
       final firstErr = err.split('\n').firstWhere(
             (l) => l.trim().isNotEmpty && !l.contains('linker') && !l.contains('WARNING'),
             orElse: () => '',
           );
-      return (false, '退出码 ${r.exitCode}${firstErr.isEmpty ? '' : ' · $firstErr'}');
+      final detail = fromOut.isNotEmpty
+          ? fromOut.replaceFirst('ERROR ', '')
+          : firstErr;
+      return (false, '退出码 ${r.exitCode}${detail.isEmpty ? '' : ' · $detail'}');
     } on TimeoutException {
       return (false, '超时（15 秒无响应）');
     } catch (err) {
@@ -119,7 +131,7 @@ process.exit(0);
   }
 
   /// 自检：逐项验证机器人真正依赖的能力。
-  static Future<NodeCheckResult> selfCheck() async {
+  static Future<NodeCheckResult> selfCheck({String? projectDir}) async {
     final node = nodePath();
     if (node == null) {
       final dir = nativeLibDir();
@@ -131,8 +143,9 @@ process.exit(0);
 
     final items = <NodeCheckItem>[];
 
-    Future<void> check(String label, String tag, String code, {bool required = true}) async {
-      final (ok, detail) = await _run(node, tag, code);
+    Future<void> check(String label, String tag, String code,
+        {bool required = true, String? workDir}) async {
+      final (ok, detail) = await _run(node, tag, code, workDir: workDir);
       items.add(NodeCheckItem(label, ok, detail));
     }
 
@@ -163,6 +176,7 @@ process.exit(0);
       "const ws = await import('ws');"
           "const C = ws.default || ws.WebSocket || ws;"
           "console.log(typeof C === 'function' ? 'ok:' + C.name : 'bad');",
+      workDir: projectDir,
     );
 
     // 4) fetch —— 调 QQ 开放平台接口
