@@ -266,12 +266,15 @@ process.exit(0);
     // 这里刻意**不碰 globalThis.WebSocket**：这个构建上一碰就 SIGABRT（退出码 -6，
     // 连取属性描述符都会崩）。机器人已经改用随包附带的 ws 包，所以自检也应该
     // 检测 ws 能不能加载，而不是检测那个坏掉的全局对象。
+    // 长连接：机器人现在用自研客户端（src/gateway/mini-ws.js），
+    // 第三方包在这个运行时上一加载就段错误，已经弃用，不再检测它。
     if (projectDir != null) await check(
-      'WebSocket（ws 包）',
+      '长连接客户端',
       'ws',
-      "const ws = await import('ws');"
-          "const C = ws.default || ws.WebSocket || ws;"
-          "console.log(typeof C === 'function' ? 'ok:' + C.name : 'bad');",
+      "const m = await import('./src/gateway/mini-ws.js');"
+          "if (typeof m.MiniSocket !== 'function') { console.log('bad'); }"
+          "else { const s = new m.MiniSocket('ws://127.0.0.1:1/');"
+          "console.log('ok:' + s.constructor.name); }",
       workDir: projectDir,
     );
 

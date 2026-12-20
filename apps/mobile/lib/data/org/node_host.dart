@@ -69,8 +69,8 @@ class NodeHost {
       if (!await root.exists()) return null;
       await for (final e in root.list()) {
         if (e is! Directory) continue;
-        // 必须有 node_modules/ws 才算一个可用的项目目录。
-        if (await Directory('${e.path}/node_modules/ws').exists()) return e.path;
+        // 必须有自研长连接客户端才算一个可用的项目目录。
+        if (await File('${e.path}/src/gateway/mini-ws.js').exists()) return e.path;
       }
     } catch (_) {}
     return null;
@@ -197,8 +197,8 @@ class NodeHost {
         return null;
       }
 
-      // 依赖也必须落盘，否则连不上 QQ 网关（ws 是唯一通道）。
-      if (!await File('${dir.path}/node_modules/ws/index.js').exists()) {
+      // 长连接客户端必须落盘，否则连不上网关。
+      if (!await File('${dir.path}/src/gateway/mini-ws.js').exists()) {
         return null;
       }
 
