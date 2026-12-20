@@ -4,6 +4,8 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../data/org/bot.dart';
+import '../../data/org/probe.dart';
+import '../../data/org/runtime.dart';
 import '../../data/org/plugin_store.dart';
 import '../../org/theme.dart';
 import '../../org/ui.dart';
@@ -21,6 +23,69 @@ class BotDetailPage extends StatefulWidget {
 class _BotDetailPageState extends State<BotDetailPage> {
   final BotStore _bots = BotStore.instance;
   final PluginStore _plugins = PluginStore.instance;
+
+  bool _busy = false;
+  String? _lastAction;
+  bool _lastOk = true;
+
+  /// 日志：只保留最近 300 行，够看问题又不吃内存。
+  final List<String> _logs = <String>[];
+  LogStream? _logStream;
+  bool _logOpen = false;
+
+  @override
+  void dispose() {
+    _logStream?.dispose();
+    super.dispose();
+  }
+
+  /// 执行启动/停止/重启，并把结果写到界面上。
+  Future<void> _control(String action, String okText) async {
+    final bot = _bots.byId(widget.botId);
+    if (bot == null) return;
+    setState(() {
+      _busy = true;
+      _lastAction = null;
+    });
+    final client = RuntimeClient(bot);
+    final result = switch (action) {
+      'start' => await client.start(),
+      'stop' => await client.stop(),
+      _ => await client.restart(),
+    };
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _lastOk = result.ok;
+      _lastAction = result.ok ? okText : result.message;
+    });
+    // 操作完立刻重新探测，让状态点马上变。
+    final probed = await probeBot(bot);
+    _bots.setStatus(bot.id, probed.toStatus());
+  }
+
+  /// 开关日志面板。打开时启动增量拉取。
+  void _toggleLogs() {
+    final bot = _bots.byId(widget.botId);
+    if (bot == null) return;
+    if (_logOpen) {
+      _logStream?.stop();
+      setState(() => _logOpen = false);
+      return;
+    }
+    final stream = LogStream(
+      client: RuntimeClient(bot),
+      onLines: (lines) {
+        if (!mounted) return;
+        setState(() {
+          _logs.addAll(lines);
+          if (_logs.length > 300) _logs.removeRange(0, _logs.length - 300);
+        });
+      },
+    );
+    setState(() => _logOpen = true);
+    _logStream = stream..start();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -132,6 +197,13 @@ class _BotDetailPageState extends State<BotDetailPage> {
                     ),
                 ],
               ),
+              const SizedBox(height: D.s3),
+              _LogSection(
+                open: _logOpen,
+                logs: _logs,
+                onToggle: _toggleLogs,
+                onClear: () => setState(_logs.clear),
+              ),
             ],
           ),
         );
@@ -237,7 +309,9 @@ class _StatusCard extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   child: FilledButton.tonalIcon(
-                    onPressed: status.state == BotRuntimeState.online ? null : () {},
+                    onPressed: _busy || status.state == BotRuntimeState.online
+                        ? null
+                        : () => _control('start', '已发送启动指令'),
                     icon: const Icon(Icons.play_arrow, size: 18),
                     label: const Text('启动'),
                   ),
@@ -245,7 +319,9 @@ class _StatusCard extends StatelessWidget {
                 const SizedBox(width: D.s2),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: status.state == BotRuntimeState.online ? () {} : null,
+                    onPressed: _busy || status.state != BotRuntimeState.online
+                        ? null
+                        : () => _control('stop', '已停止'),
                     icon: const Icon(Icons.stop, size: 18),
                     label: const Text('停止'),
                   ),
@@ -256,14 +332,24 @@ class _StatusCard extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: () {},
+                onPressed: _busy ? null : () => _control('restart', '正在重启'),
                 icon: const Icon(Icons.restart_alt, size: 18),
                 label: const Text('重启'),
               ),
             ),
+            if (_lastAction != null) ...<Widget>[
+              const SizedBox(height: D.s2),
+              Text(
+                _lastAction!,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: _lastOk ? const Color(0xFF3F8F5F) : theme.colorScheme.error,
+                ),
+              ),
+            ],
             const SizedBox(height: D.s2),
             Text(
-              '运行控制依赖 ORG Runtime 的 /org/* 接口，未接入时按钮不会生效。',
+              '运行控制走 ORG Runtime：在宿主上执行 node src/runtime.js，'
+              '地址填它监听的端口（默认 8788）。',
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -333,5 +419,110 @@ class _PluginIcon extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// 实时日志面板。
+///
+/// 展开时才拉取，收起就停——不然挂在后台一直轮询会耗电。
+class _LogSection extends StatelessWidget {
+  final bool open;
+  final List<String> logs;
+  final VoidCallback onToggle;
+  final VoidCallback onClear;
+
+  const _LogSection({
+    required this.open,
+    required this.logs,
+    required this.onToggle,
+    required this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(D.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Text('运行日志', style: theme.textTheme.titleMedium),
+                const SizedBox(width: D.s2),
+                if (logs.isNotEmpty) Tag('${logs.length}'),
+                const Spacer(),
+                if (open && logs.isNotEmpty)
+                  TextButton(onPressed: onClear, child: const Text('清空')),
+                TextButton(
+                  onPressed: onToggle,
+                  child: Text(open ? '收起' : '展开'),
+                ),
+              ],
+            ),
+            if (!open)
+              Text(
+                '展开后实时拉取运行时日志（每 1.5 秒增量更新）。',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              )
+            else if (logs.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: D.s3),
+                child: Text(
+                  '还没有日志。启动机器人后这里会滚动显示。',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              )
+            else
+              Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(maxHeight: 260),
+                padding: const EdgeInsets.all(D.s2),
+                decoration: BoxDecoration(
+                  color: theme.inputDecorationTheme.fillColor,
+                  borderRadius: BorderRadius.circular(D.radiusSm),
+                ),
+                child: ListView.builder(
+                  reverse: true,
+                  shrinkWrap: true,
+                  itemCount: logs.length,
+                  itemBuilder: (context, i) {
+                    final line = logs[logs.length - 1 - i];
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 1),
+                      child: SelectableText(
+                        line,
+                        style: TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 11,
+                          height: 1.5,
+                          color: _colorFor(theme, line),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 错误行标红，方便一眼定位。
+  static Color _colorFor(ThemeData theme, String line) {
+    final lower = line.toLowerCase();
+    if (lower.contains('error') || lower.contains('失败') || lower.contains('错误')) {
+      return theme.colorScheme.error;
+    }
+    if (lower.contains('warn') || lower.contains('警告')) {
+      return const Color(0xFFC79A3E);
+    }
+    return theme.colorScheme.onSurfaceVariant;
   }
 }

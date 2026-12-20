@@ -50,7 +50,7 @@ Future<ProbeResult> probeBot(BotConfig bot) async {
   if (host.isEmpty) {
     return const ProbeResult(
       state: BotRuntimeState.unknown,
-      detail: '还没填运行宿主地址',
+      detail: '还没填运行时地址（不是 QQ AppID，是运行时的 http 地址）',
     );
   }
 
@@ -80,7 +80,8 @@ Future<ProbeResult> probeBot(BotConfig bot) async {
     final reason = err.osError?.message ?? err.message;
     return ProbeResult(
       state: BotRuntimeState.offline,
-      detail: '连不上 $host（$reason）：机器人宿主可能没启动',
+      detail: '连不上 $host（$reason）。填了 QQ 凭证不会自动上线——'
+          '需要先在宿主上运行 node src/runtime.js',
     );
   } catch (err) {
     return ProbeResult(state: BotRuntimeState.offline, detail: '连接失败：$err');
