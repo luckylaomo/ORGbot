@@ -121,6 +121,28 @@ class PluginCardRef {
       );
 }
 
+/// 插件声明的一个可触发事件。
+///
+/// 卡片按钮如果只能手打事件名，玩家一定会拼错，然后"点了没反应"。
+/// 插件在这里列出支持的事件，编辑器就能做成下拉选择。
+class PluginEvent {
+  final String name;
+  final String label;
+
+  /// 该事件支持的参数名（编辑器据此生成 key 输入框）。
+  final List<String> params;
+
+  const PluginEvent({required this.name, this.label = '', this.params = const <String>[]});
+
+  factory PluginEvent.fromJson(Map<String, dynamic> j) => PluginEvent(
+        name: (j['name'] as String?) ?? '',
+        label: (j['label'] as String?) ?? (j['name'] as String?) ?? '',
+        params: (j['params'] as List?)?.whereType<String>().toList() ?? const <String>[],
+      );
+
+  String get displayLabel => label.isEmpty ? name : '$label（$name）';
+}
+
 /// 面板定义。
 class PluginPanels {
   final int version;
@@ -128,10 +150,14 @@ class PluginPanels {
   /// 卡片声明。没声明就是空列表，老插件不受影响。
   final List<PluginCardRef> cards;
 
+  /// 可触发事件声明。没声明就是空列表，卡片按钮退回手输。
+  final List<PluginEvent> events;
+
   const PluginPanels({
     this.version = 1,
     this.sections = const <PluginSection>[],
     this.cards = const <PluginCardRef>[],
+    this.events = const <PluginEvent>[],
   });
 
   factory PluginPanels.fromJson(Map<String, dynamic> j) => PluginPanels(
@@ -147,6 +173,12 @@ class PluginPanels {
                 .where((e) => e.id.isNotEmpty && e.file.isNotEmpty)
                 .toList() ??
             const <PluginCardRef>[],
+        events: (j['events'] as List?)
+                ?.whereType<Map>()
+                .map((e) => PluginEvent.fromJson(e.cast<String, dynamic>()))
+                .where((e) => e.name.isNotEmpty)
+                .toList() ??
+            const <PluginEvent>[],
       );
 
   PluginSection? byId(String id) {

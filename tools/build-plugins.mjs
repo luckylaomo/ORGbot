@@ -115,9 +115,16 @@ const CHANGSHENG_CARDS = [
   { id: 'breakthrough', name: '突破', file: 'data/card_breakthrough.json' },
 ];
 
+const CHANGSHENG_EVENTS = [
+  { name: 'sys.act', label: '系统动作', params: ['op'] },
+  { name: 'bt.act', label: '战斗动作', params: ['k', 't', 'id'] },
+  { name: 'signin', label: '签到' },
+];
+
 const changshengPanels = {
   version: 1,
   cards: CHANGSHENG_CARDS,
+  events: CHANGSHENG_EVENTS,
   sections: [
     {
       id: 'realms',
@@ -251,9 +258,16 @@ const JUZI_CARDS = [
   { id: 'quest', name: '任务', file: 'data/card_quest.json' },
 ];
 
+const JUZI_EVENTS = [
+  { name: 'fight.act', label: '战斗行动', params: ['skill'] },
+  { name: 'fight.tactic', label: '战斗策略', params: ['id'] },
+  { name: 'quest.claim', label: '领取任务奖励' },
+];
+
 const juziPanels = {
   version: 1,
   cards: JUZI_CARDS,
+  events: JUZI_EVENTS,
   sections: [
     {
       id: 'realms',

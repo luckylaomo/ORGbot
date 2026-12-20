@@ -103,13 +103,9 @@ class _CardEditorPageState extends State<CardEditorPage> {
                 _sectionTitle('内容块', '拖动左侧手柄排序'),
                 _blockList(),
                 const SizedBox(height: D.s2),
-                OutlinedButton.icon(
-                  onPressed: _addBlock,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('添加内容块'),
-                ),
+                _blockPalette(),
                 const SizedBox(height: D.s5),
-                _sectionTitle('按钮', '最多 5 行 · 每行最多 5 个 · 文字最多 10 字'),
+                _sectionTitle('按钮', '拖动左侧手柄排序 · 最多 5 行 · 每行最多 5 个'),
                 _rowList(),
                 const SizedBox(height: D.s2),
                 OutlinedButton.icon(
@@ -143,6 +139,52 @@ class _CardEditorPageState extends State<CardEditorPage> {
       ),
     );
   }
+
+  /// 积木调色板：把可用的内容块直接摊在页面上，点一下就加一块。
+  ///
+  /// 之前是点"添加内容块"再弹窗选类型，多一次点击、还看不见有什么可选。
+  /// 摊开之后玩家一眼就知道这张卡能拼哪些东西。
+  Widget _blockPalette() {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          '点一下加一块',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: D.s1),
+        Wrap(
+          spacing: D.s2,
+          runSpacing: D.s2,
+          children: CardBlockType.values
+              .map((t) => ActionChip(
+                    avatar: Icon(_blockIcon(t), size: 16),
+                    label: Text(t.label),
+                    onPressed: () async {
+                      _touch(() => _model.blocks.add(CardBlock(type: t)));
+                      // 加完立刻打开编辑，省掉"再加一步才能改字"。
+                      await _editBlock(_model.blocks.length - 1);
+                    },
+                  ))
+              .toList(),
+        ),
+      ],
+    );
+  }
+
+  IconData _blockIcon(CardBlockType t) => switch (t) {
+        CardBlockType.title => Icons.title,
+        CardBlockType.subtitle => Icons.subtitles_outlined,
+        CardBlockType.text => Icons.notes,
+        CardBlockType.list => Icons.format_list_bulleted,
+        CardBlockType.divider => Icons.horizontal_rule,
+        CardBlockType.quote => Icons.format_quote,
+        CardBlockType.progress => Icons.linear_scale,
+        CardBlockType.hint => Icons.info_outline,
+      };
 
   Widget _blockList() {
     if (_model.blocks.isEmpty) {
@@ -221,105 +263,83 @@ class _CardEditorPageState extends State<CardEditorPage> {
         ),
       );
     }
-    return Column(
-      children: <Widget>[
-        for (var r = 0; r < _model.rows.length; r++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: D.s2),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(D.s2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Text(
-                          '第 ${r + 1} 行',
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                              ),
+    final theme = Theme.of(context);
+    return ReorderableListView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      buildDefaultDragHandles: false,
+      itemCount: _model.rows.length,
+      onReorder: (from, to) => _touch(() {
+        if (to > from) to -= 1;
+        final row = _model.rows.removeAt(from);
+        _model.rows.insert(to, row);
+      }),
+      itemBuilder: (context, r) {
+        return Padding(
+          key: ValueKey<String>('row_$r'),
+          padding: const EdgeInsets.only(bottom: D.s2),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(D.s2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      ReorderableDragStartListener(
+                        index: r,
+                        child: const Padding(
+                          padding: EdgeInsets.all(D.s1),
+                          child: Icon(Icons.drag_indicator, size: 18),
                         ),
-                        const Spacer(),
-                        if (r > 0)
-                          IconButton(
-                            tooltip: '上移',
-                            icon: const Icon(Icons.arrow_upward, size: 16),
-                            onPressed: () => _touch(() {
-                              final row = _model.rows.removeAt(r);
-                              _model.rows.insert(r - 1, row);
-                            }),
-                          ),
-                        if (r < _model.rows.length - 1)
-                          IconButton(
-                            tooltip: '下移',
-                            icon: const Icon(Icons.arrow_downward, size: 16),
-                            onPressed: () => _touch(() {
-                              final row = _model.rows.removeAt(r);
-                              _model.rows.insert(r + 1, row);
-                            }),
-                          ),
-                        IconButton(
-                          tooltip: '删除整行',
-                          icon: const Icon(Icons.delete_outline, size: 16),
-                          onPressed: () => _touch(() => _model.rows.removeAt(r)),
+                      ),
+                      Text(
+                        '第 ${r + 1} 行',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
-                      ],
-                    ),
-                    Wrap(
-                      spacing: D.s2,
-                      runSpacing: D.s2,
-                      children: <Widget>[
-                        for (var b = 0; b < _model.rows[r].length; b++)
-                          InputChip(
-                            label: Text(_model.rows[r][b].label),
-                            onPressed: () => _editButton(r, b),
-                            onDeleted: () => _touch(() => _model.rows[r].removeAt(b)),
-                            deleteIcon: const Icon(Icons.close, size: 14),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: D.s1),
-                    TextButton.icon(
-                      onPressed: () => _editButton(r, null),
-                      icon: const Icon(Icons.add, size: 16),
-                      label: const Text('加按钮'),
-                    ),
-                  ],
-                ),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        tooltip: '删除整行',
+                        icon: const Icon(Icons.delete_outline, size: 16),
+                        onPressed: () => _touch(() => _model.rows.removeAt(r)),
+                      ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: D.s2,
+                    runSpacing: D.s2,
+                    children: <Widget>[
+                      for (var b = 0; b < _model.rows[r].length; b++)
+                        InputChip(
+                          label: Text(_model.rows[r][b].label),
+                          // 事件类按钮给个不同底色，一眼看出"点了会触发逻辑"
+                          backgroundColor: _model.rows[r][b].kind == CardActionKind.event
+                              ? theme.colorScheme.primary.withValues(alpha: 0.12)
+                              : null,
+                          onPressed: () => _editButton(r, b),
+                          onDeleted: () => _touch(() => _model.rows[r].removeAt(b)),
+                          deleteIcon: const Icon(Icons.close, size: 14),
+                        ),
+                      if (_model.rows[r].length < 5)
+                        ActionChip(
+                          avatar: const Icon(Icons.add, size: 16),
+                          label: const Text('加按钮'),
+                          onPressed: () => _editButton(r, null),
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
-      ],
+        );
+      },
     );
   }
 
   // ------------------------------------------------------------------ 编辑
-
-  Future<void> _addBlock() async {
-    final type = await showModalBottomSheet<CardBlockType>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            const Padding(
-              padding: EdgeInsets.all(D.s4),
-              child: Text('选择内容块类型'),
-            ),
-            for (final t in CardBlockType.values)
-              ListTile(
-                title: Text(t.label),
-                onTap: () => Navigator.pop(ctx, t),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (type == null) return;
-    _touch(() => _model.blocks.add(CardBlock(type: type)));
-    await _editBlock(_model.blocks.length - 1);
-  }
 
   Future<void> _editBlock(int index) async {
     final block = _model.blocks[index];
@@ -409,6 +429,11 @@ class _CardEditorPageState extends State<CardEditorPage> {
     _touch(() => _model.rows.add(<CardButton>[]));
   }
 
+  /// 常用指令建议。点一下就填，不用记也不用手打。
+  static const List<String> _commandSuggestions = <String>[
+    '面板', '修炼', '突破', '副本', '秘境', '背包', '任务', '签到',
+  ];
+
   Future<void> _editButton(int rowIndex, int? buttonIndex) async {
     final isNew = buttonIndex == null;
     final draft = isNew ? CardButton() : _model.rows[rowIndex][buttonIndex].copy();
@@ -418,6 +443,8 @@ class _CardEditorPageState extends State<CardEditorPage> {
       text: draft.data.entries.map((e) => '${e.key}=${e.value}').join('\n'),
     );
     var kind = draft.kind;
+    // 插件声明的事件；没声明就退回手输。
+    final events = PluginStore.instance.byId(widget.pluginId)?.panels.events ?? const <PluginEvent>[];
 
     final ok = await showDialog<bool>(
       context: context,
@@ -445,13 +472,59 @@ class _CardEditorPageState extends State<CardEditorPage> {
                   onSelectionChanged: (v) => setLocal(() => kind = v.first),
                 ),
                 const SizedBox(height: D.s3),
-                TextField(
-                  controller: actionCtrl,
-                  decoration: InputDecoration(
-                    labelText: kind == CardActionKind.command ? '发送什么指令' : '触发什么事件',
-                    helperText: kind == CardActionKind.command ? '例如：面板、修炼' : '例如：sys.act',
+                if (kind == CardActionKind.command) ...<Widget>[
+                  TextField(
+                    controller: actionCtrl,
+                    decoration: const InputDecoration(
+                      labelText: '发送什么指令',
+                      helperText: '玩家点这个按钮，就等于发这句话给机器人',
+                    ),
                   ),
-                ),
+                  const SizedBox(height: D.s2),
+                  Wrap(
+                    spacing: D.s2,
+                    runSpacing: D.s2,
+                    children: _commandSuggestions
+                        .map((c) => ActionChip(
+                              label: Text(c),
+                              onPressed: () => setLocal(() {
+                                actionCtrl.text = c;
+                                if (labelCtrl.text.isEmpty || labelCtrl.text == '按钮') {
+                                  labelCtrl.text = c;
+                                }
+                              }),
+                            ))
+                        .toList(),
+                  ),
+                ] else ...<Widget>[
+                  // 事件名从插件声明里选，避免手打拼错导致"点了没反应"。
+                  if (events.isEmpty)
+                    TextField(
+                      controller: actionCtrl,
+                      decoration: const InputDecoration(
+                        labelText: '触发什么事件',
+                        helperText: '插件未声明事件列表，只能手输；建议在 panels.json 里加 events',
+                      ),
+                    )
+                  else
+                    DropdownButtonFormField<String>(
+                      value: events.any((e) => e.name == actionCtrl.text) ? actionCtrl.text : null,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: '触发什么事件',
+                        helperText: '从插件声明的事件里选',
+                      ),
+                      items: events
+                          .map((e) => DropdownMenuItem<String>(
+                                value: e.name,
+                                child: Text(e.displayLabel, overflow: TextOverflow.ellipsis),
+                              ))
+                          .toList(),
+                      onChanged: (v) => setLocal(() {
+                        if (v != null) actionCtrl.text = v;
+                      }),
+                    ),
+                ],
                 if (kind == CardActionKind.event) ...<Widget>[
                   const SizedBox(height: D.s3),
                   TextField(
