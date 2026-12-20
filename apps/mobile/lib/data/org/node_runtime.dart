@@ -310,6 +310,14 @@ process.exit(0);
       'misc',
       "await import('node:crypto');await import('node:events');await import('node:http');console.log('ok');",
     );
+    // 这两个之前漏测了。终端交互模块一旦不可用，
+    // 入口脚本会在任何代码执行前就崩掉——表现为"退出码 1、日志空白"。
+    await check('终端交互模块', 'readline', "await import('node:readline'); console.log('ok');");
+    await check(
+      '子进程 / 路径解析',
+      'misc2',
+      "await import('node:child_process');await import('node:url');await import('node:path');console.log('ok');",
+    );
 
     // 最后再整体验一次自研客户端。
     if (projectDir != null) await check(
