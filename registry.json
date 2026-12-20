@@ -1,121 +1,64 @@
 {
-  "orgVersion": 1,
-  "name": "ORG 官方插件源",
-  "updatedAt": "2026-12-19",
+  "version": 1,
+  "updatedAt": "2026-12-20",
   "plugins": [
     {
-      "id": "org.tpl.guess",
-      "name": "猜数字小游戏",
-      "version": "1.0.0",
+      "id": "org.tpl.arcade",
+      "name": "小游戏合集",
+      "version": "2.0.0",
       "author": "ORG 官方",
-      "description": "最小可玩的交互示例：玩家猜一个范围内的数字，超过次数判负。演示单例配置。",
+      "description": "一个插件装五个玩法：猜数字、抽奖、成语接龙、每日一言、掷骰子。演示多玩法共存、共享配置与排行榜。",
       "tags": [
         "模板",
+        "合集",
         "小游戏"
       ],
-      "sizeKb": 1,
-      "sections": 1,
-      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.guess-1.0.0.zip",
-      "downloadAlt": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.guess-1.0.0.zip",
-      "updatedAt": "2026-12-19",
-      "downloads": 1260,
-      "score": 94,
-      "featured": true
+      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.arcade-2.0.0.zip",
+      "sha256": "f91c0c6a2823f96c66ad0246befb56eb2ca1c7385ca0fe3159604115d0ffd608",
+      "sizeBytes": 4059
     },
     {
-      "id": "org.tpl.lottery",
-      "name": "抽奖转盘",
-      "version": "1.0.0",
+      "id": "org.tpl.cards",
+      "name": "卡片演示",
+      "version": "2.0.0",
       "author": "ORG 官方",
-      "description": "演示小数权重与概率配置，适合做掉落、抽奖类玩法。",
+      "description": "八张典型卡片：状态、战斗、结算、列表、进度、引用、空态，外加一张故意写坏的卡用来演示引用检查。",
       "tags": [
         "模板",
-        "玩法"
+        "卡片"
       ],
-      "sizeKb": 2,
-      "sections": 2,
-      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.lottery-1.0.0.zip",
-      "downloadAlt": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.lottery-1.0.0.zip",
-      "updatedAt": "2026-12-19",
-      "downloads": 980,
-      "score": 91,
-      "featured": true
+      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.cards-2.0.0.zip",
+      "sha256": "7f9b16a5912763e1f4ebea8f74d29b91a23e1c4352df56be008a3528bb45ad8c",
+      "sizeBytes": 5846
     },
     {
-      "id": "org.tpl.checkin",
-      "name": "每日签到",
-      "version": "1.0.0",
+      "id": "org.tpl.data",
+      "name": "数据可视化",
+      "version": "2.0.0",
       "author": "ORG 官方",
-      "description": "演示列表分区：按天配置奖励，可增删条目。",
+      "description": "多文件数据组织示范：境界、装备、技能、掉落四类内容互相引用，装上就能在数据总览看到统计与引用关系。",
       "tags": [
         "模板",
-        "玩法"
+        "数据"
       ],
-      "sizeKb": 1,
-      "sections": 1,
-      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.checkin-1.0.0.zip",
-      "downloadAlt": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.checkin-1.0.0.zip",
-      "updatedAt": "2026-12-19",
-      "downloads": 870,
-      "score": 89,
-      "featured": true
+      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.data-2.0.0.zip",
+      "sha256": "e1d0f1dceecd0fcceffd9a402771bc77cbd290a6e88a773816897c27852c8126",
+      "sizeBytes": 3230
     },
     {
-      "id": "org.tpl.idiom",
-      "name": "成语接龙",
-      "version": "1.0.0",
+      "id": "org.tpl.events",
+      "name": "事件模板",
+      "version": "2.0.0",
       "author": "ORG 官方",
-      "description": "演示多选与下拉：给每个成语打标签、选难度。",
+      "description": "定时与条件触发的事件玩法：多阶段推进、条件判定、阶段奖励与最终奖励。",
       "tags": [
         "模板",
-        "小游戏"
+        "事件",
+        "活动"
       ],
-      "sizeKb": 1,
-      "sections": 1,
-      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.idiom-1.0.0.zip",
-      "downloadAlt": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.idiom-1.0.0.zip",
-      "updatedAt": "2026-12-19",
-      "downloads": 640,
-      "score": 85,
-      "featured": false
-    },
-    {
-      "id": "org.tpl.quote",
-      "name": "每日一言",
-      "version": "1.0.0",
-      "author": "ORG 官方",
-      "description": "最简列表模板：只有文本字段，适合做文案库、公告库。",
-      "tags": [
-        "模板",
-        "文案"
-      ],
-      "sizeKb": 1,
-      "sections": 1,
-      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.quote-1.0.0.zip",
-      "downloadAlt": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.quote-1.0.0.zip",
-      "updatedAt": "2026-12-19",
-      "downloads": 520,
-      "score": 82,
-      "featured": false
-    },
-    {
-      "id": "org.tpl.dice",
-      "name": "掷骰子",
-      "version": "1.0.0",
-      "author": "ORG 官方",
-      "description": "最简模板：三个字段，演示整数、开关与文本。适合第一次写插件时对照。",
-      "tags": [
-        "模板",
-        "小游戏"
-      ],
-      "sizeKb": 1,
-      "sections": 1,
-      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.dice-1.0.0.zip",
-      "downloadAlt": "https://cdn.jsdelivr.net/gh/luckylaomo/changsheng-studio@main/plugins/dist/org.tpl.dice-1.0.0.zip",
-      "updatedAt": "2026-12-19",
-      "downloads": 410,
-      "score": 79,
-      "featured": false
+      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.events-2.0.0.zip",
+      "sha256": "c91e99aa65a62b7a5624a54e39b6b8b89a211cf6fa1b64932e77f3f90a1fb328",
+      "sizeBytes": 3865
     }
   ]
 }
