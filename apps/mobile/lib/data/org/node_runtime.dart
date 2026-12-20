@@ -143,7 +143,16 @@ process.exit(0);
   static Future<String> startupProbe({
     required String projectDir,
     Duration wait = const Duration(seconds: 4),
+    bool botRunning = false,
   }) async {
+    // 机器人已经在跑的时候再预检，会启动第二个实例：
+    // 两个进程抢同一个数据库文件，必然互相锁死，看到的错误全是假的。
+    if (botRunning) {
+      return '机器人正在运行，无法预检。\n'
+          '请先在详情页点「停止」，再回来预检——'
+          '同时跑两个实例会抢同一个数据库，结果不可信。';
+    }
+
     final node = nodePath();
     if (node == null) return '找不到内嵌运行时（libnode.so）';
     if (!File('$projectDir/src/main.js').existsSync()) {
@@ -203,12 +212,22 @@ process.exit(0);
 
       // 给文件一点落盘时间，再读。
       await Future<void>.delayed(const Duration(milliseconds: 300));
-      if (await logFile.exists()) {
-        final log = await logFile.readAsString();
-        buf.writeln(log.isEmpty ? '（日志文件是空的）' : log);
-      } else {
-        buf.writeln('（没有生成日志文件，进程可能在启动前就失败了）');
+      // 两个文件都看：同步日志由机器人自己写，标准输出是 shell 重定向。
+      // 不同本体的支持程度不一样，哪个有内容就用哪个。
+      final syncLog = File(logFile.path);
+      final stdLog = File('${logFile.path}.stdout');
+      final parts = <String>[];
+      if (await syncLog.exists()) {
+        final t = (await syncLog.readAsString()).trim();
+        if (t.isNotEmpty) parts.add(t);
       }
+      if (await stdLog.exists()) {
+        final t = (await stdLog.readAsString()).trim();
+        if (t.isNotEmpty) parts.add(t);
+      }
+      buf.writeln(parts.isEmpty
+          ? '（没有任何输出：进程在打印第一行之前就被结束了）'
+          : parts.join('\n'));
 
       final text = buf.toString().trim();
       final head = code == null ? '（预检结束，进程当时仍在运行）' : '（进程退出，退出码 $code）';

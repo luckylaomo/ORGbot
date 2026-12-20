@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../data/org/bot.dart';
 import '../../data/org/node_host.dart';
 import '../../data/org/node_runtime.dart';
 import '../../data/org/settings.dart';
@@ -342,7 +343,8 @@ void _runStartupProbe(BuildContext context) async {
     return;
   }
   messenger.showSnackBar(const SnackBar(content: Text('正在预检，约 5 秒…')));
-  final output = await NodeRuntime.startupProbe(projectDir: dir);
+  final running = await _anyBotRunning();
+  final output = await NodeRuntime.startupProbe(projectDir: dir, botRunning: running);
   if (!context.mounted) return;
   await showDialog<void>(
     context: context,
@@ -359,4 +361,12 @@ void _runStartupProbe(BuildContext context) async {
       ],
     ),
   );
+}
+
+/// 是否有机器人正在运行（预检前要确认，避免两个实例抢数据库）。
+Future<bool> _anyBotRunning() async {
+  for (final bot in BotStore.instance.bots) {
+    if (NodeHost.instance.isRunning(bot.id)) return true;
+  }
+  return false;
 }
