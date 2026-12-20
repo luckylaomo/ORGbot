@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../data/org/bot.dart';
 import '../../data/org/plugin.dart';
@@ -250,6 +251,64 @@ class _Header extends StatelessWidget {
 
   const _Header({required this.plugin});
 
+  /// 打开插件自带的后台。
+  ///
+  /// 后台由插件运行时提供，所以机器人必须先跑起来；
+  /// 这里直接把可能访问到的地址列出来让用户复制，不做自动跳转——
+  /// 手机上用哪个地址取决于你在本机还是局域网。
+  Future<void> _openAdmin(BuildContext context) async {
+    final admin = plugin.admin;
+    if (admin == null || !admin.usable) return;
+
+    final urls = <String>['http://127.0.0.1:${admin.port}${admin.path}'];
+    try {
+      for (final list in (await NetworkInterface.list()).map((i) => i.addresses)) {
+        for (final a in list) {
+          if (a.type == InternetAddressType.IPv4 && !a.isLoopback) {
+            urls.add('http://${a.address}:${admin.port}${admin.path}');
+          }
+        }
+      }
+    } catch (_) {
+      // 拿不到局域网地址就只给本机地址
+    }
+
+    if (!context.mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text('${admin.label}地址（机器人启动后可用）'),
+            ),
+            for (final u in urls)
+              ListTile(
+                title: Text(u, style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
+                subtitle: Text(
+                  u.contains('127.0.0.1') ? '本机浏览器打开' : '同一 WiFi 的电脑打开',
+                  style: const TextStyle(fontSize: 12),
+                ),
+                trailing: const Icon(Icons.copy, size: 18),
+                onTap: () async {
+                  await Clipboard.setData(ClipboardData(text: u));
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('已复制 $u')),
+                    );
+                  }
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -298,6 +357,28 @@ class _Header extends StatelessWidget {
             if (m.description.isNotEmpty) ...<Widget>[
               const SizedBox(height: D.s3),
               Text(m.description, style: theme.textTheme.bodySmall?.copyWith(height: 1.6)),
+            ],
+            // 插件自带后台才显示这个入口；没有后台的插件不该出现点不开的按钮。
+            if (plugin.admin != null && plugin.admin!.usable) ...<Widget>[
+              const SizedBox(height: D.s3),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonalIcon(
+                  onPressed: () => _openAdmin(context),
+                  icon: const Icon(Icons.dashboard_customize_outlined, size: 18),
+                  label: Text(plugin.admin!.label),
+                ),
+              ),
+              if (plugin.admin!.desc.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: D.s1),
+                  child: Text(
+                    plugin.admin!.desc,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
             ],
             if (m.tags.isNotEmpty) ...<Widget>[
               const SizedBox(height: D.s3),

@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import '../../data/org/bot.dart';
 import '../../data/org/node_host.dart';
 import '../../data/org/probe.dart';
+import '../../data/org/save_importer.dart';
 import '../../data/org/runtime.dart';
 import '../../data/org/plugin_store.dart';
 import '../../org/theme.dart';
@@ -46,18 +47,30 @@ class _BotDetailPageState extends State<BotDetailPage> {
     super.dispose();
   }
 
-  /// 复制 GM 后台地址。机器人跑起来后浏览器打开就能管理玩家。
-  Future<void> _copyGmAddress(BotConfig bot) async {
-    // GM 端口固定 8888（见机器人 config 的 GM_PORT）。
-    // 本机自己访问用 127.0.0.1，同一个 WiFi 下的电脑要用局域网 IP。
+  /// 导入玩家存档。
+  Future<void> _importSave(BotConfig bot) async {
+    final result = await SaveImporter.pickAndImport(bot);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(result.message),
+        backgroundColor: result.ok ? null : Theme.of(context).colorScheme.error,
+      ),
+    );
+  }
+
+  /// 复制插件后台地址。端口取自插件声明，不写死。
+  Future<void> _copyAdminAddress(BotConfig bot, InstalledPlugin plugin) async {
+    final admin = plugin.admin;
+    if (admin == null || !admin.usable) return;
     final addresses = <String>[
-      'http://127.0.0.1:8888/',
+      'http://127.0.0.1:${admin.port}${admin.path}',
     ];
     try {
       for (final list in (await NetworkInterface.list()).map((i) => i.addresses)) {
         for (final a in list) {
           if (a.type == InternetAddressType.IPv4 && !a.isLoopback) {
-            addresses.add('http://${a.address}:8888/');
+            addresses.add('http://${a.address}:${admin.port}${admin.path}');
           }
         }
       }
@@ -74,7 +87,7 @@ class _BotDetailPageState extends State<BotDetailPage> {
           children: <Widget>[
             const Padding(
               padding: EdgeInsets.all(16),
-              child: Text('GM 管理后台地址（先在详情页点「启动」）'),
+              child: Text('${admin.label}地址（先在详情页点「启动」）'),
             ),
             for (final a in addresses)
               ListTile(
@@ -371,19 +384,40 @@ class _BotDetailPageState extends State<BotDetailPage> {
                     onTap: () => _pickEngine(bot),
                   ),
                   _kv('服务端口', '${bot.port}'),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.admin_panel_settings_outlined, size: 20),
-                    title: const Text('GM 管理后台'),
-                    subtitle: const Text('浏览器打开即可管理玩家数据，同一 WiFi 下手机电脑都能用'),
-                    trailing: const Icon(Icons.copy, size: 18),
-                    onTap: () => _copyGmAddress(bot),
-                  ),
+                  // 后台入口由插件声明决定：装了带后台的插件才显示，
+                  // 没有就完全不出现，避免点开一片空白。
+                  for (final p in installed)
+                    if (p.admin != null && p.admin!.usable)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.admin_panel_settings_outlined, size: 20),
+                        title: Text(p.admin!.label),
+                        subtitle: Text(
+                          p.admin!.desc.isEmpty
+                              ? '${p.name} 的后台·同一 WiFi 下手机电脑都能打开'
+                              : p.admin!.desc,
+                        ),
+                        trailing: const Icon(Icons.copy, size: 18),
+                        onTap: () => _copyAdminAddress(bot, p),
+                      ),
                   _kv('地址', bot.hostBase),
                   _kv('令牌', bot.token.isEmpty ? '未设置' : '已设置'),
                 ],
               ),
               const SizedBox(height: D.s3),
+              _Section(
+                title: '存档',
+                children: <Widget>[
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.file_upload_outlined, size: 20),
+                    title: const Text('导入玩家存档'),
+                    subtitle: const Text('从手机里选一个 .db 数据库文件导进来；需先停止机器人'),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    onTap: () => _importSave(bot),
+                  ),
+                ],
+              ),
               _Section(
                 title: '系统',
                 children: <Widget>[

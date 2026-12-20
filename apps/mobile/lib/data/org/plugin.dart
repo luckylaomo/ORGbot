@@ -190,6 +190,43 @@ class PluginPanels {
 }
 
 /// 插件清单。
+/// 插件自带的后台声明。
+///
+/// 有这个声明的插件，装完之后插件页会出现「打开后台」入口；
+/// 没有声明的插件，那个入口根本不显示——避免出现点了没反应的按钮。
+///
+/// 后台由插件自己的运行时提供（机器人跑起来后监听某个端口），
+/// APP 只负责拼地址、调起浏览器。
+class PluginAdmin {
+  /// 端口。空表示由插件运行时自己决定（APP 不显示入口）。
+  final int port;
+
+  /// 路径，默认跟站根。
+  final String path;
+
+  /// 入口显示名。
+  final String label;
+
+  /// 一句话说明。
+  final String desc;
+
+  const PluginAdmin({
+    this.port = 0,
+    this.path = '/',
+    this.label = '管理后台',
+    this.desc = '',
+  });
+
+  bool get usable => port > 0;
+
+  factory PluginAdmin.fromJson(Map<String, dynamic> j) => PluginAdmin(
+        port: (j['port'] as num?)?.toInt() ?? 0,
+        path: (j['path'] as String?) ?? '/',
+        label: (j['label'] as String?) ?? '管理后台',
+        desc: (j['desc'] as String?) ?? '',
+      );
+}
+
 class PluginManifest {
   final int orgVersion;
   final String id;
@@ -207,6 +244,9 @@ class PluginManifest {
   final List<String> permissions;
   final List<String> platforms;
 
+  /// 插件自带的后台；null 表示这个插件没有后台。
+  final PluginAdmin? admin;
+
   const PluginManifest({
     this.orgVersion = 1,
     required this.id,
@@ -223,6 +263,7 @@ class PluginManifest {
     this.runtimeNode,
     this.permissions = const <String>[],
     this.platforms = const <String>[],
+    this.admin,
   });
 
   factory PluginManifest.fromJson(Map<String, dynamic> j) {
@@ -247,6 +288,9 @@ class PluginManifest {
       platforms: (j['platforms'] as List?)?.whereType<String>().toList() ??
           (j['platform'] as List?)?.whereType<String>().toList() ??
           const <String>[],
+      admin: j['admin'] is Map
+          ? PluginAdmin.fromJson((j['admin'] as Map).cast<String, dynamic>())
+          : null,
     );
   }
 
@@ -265,6 +309,13 @@ class PluginManifest {
         if (runtimeEntry != null) 'runtime': {'entry': runtimeEntry, 'node': runtimeNode},
         if (permissions.isNotEmpty) 'permissions': permissions,
         if (platforms.isNotEmpty) 'platforms': platforms,
+        if (admin != null && admin!.usable)
+          'admin': {
+            'port': admin!.port,
+            'path': admin!.path,
+            'label': admin!.label,
+            if (admin!.desc.isNotEmpty) 'desc': admin!.desc,
+          },
       };
 
   /// 权限的中文说明，用于安装时展示。

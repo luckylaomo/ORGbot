@@ -273,6 +273,22 @@ class NodeHost {
     return 'assets/bot.zip';
   }
 
+  /// 机器人的项目目录。已解压过就返回路径，否则 null。
+  ///
+  /// 存档导入需要往 data/ 里放数据库，所以要有这个公开入口。
+  Future<Directory?> projectDirOf(BotConfig bot) async {
+    try {
+      final docs = await getApplicationSupportDirectory();
+      final dir = Directory('${docs.path}/bots/${bot.id}');
+      if (!await dir.exists()) return null;
+      // 没解压过（缺入口文件）就当不存在
+      if (!await File('${dir.path}/src/main.js').exists()) return null;
+      return dir;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// 解压项目并写入 .env。已存在则跳过解压（保留玩家改过的数据）。
   Future<Directory?> _prepareProject(BotConfig bot) async {
     try {

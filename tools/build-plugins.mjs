@@ -453,6 +453,13 @@ if (fs.existsSync(JUZI_DIR)) {
       dataDir: 'data',
       permissions: ['config:read', 'config:write', 'message:send'],
       platform: ['qq'],
+      // 自带管理后台：装了这个插件，插件页和机器人页都会出现「打开后台」。
+      admin: {
+        port: 8888,
+        path: '/',
+        label: 'GM 管理后台',
+        desc: '管理玩家数据、装备与物品发放，同一 WiFi 下手机电脑都能打开',
+      },
     },
     panels: juziPanels,
     extraFiles: cardFiles(juziCards),

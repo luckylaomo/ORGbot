@@ -28,6 +28,9 @@ class InstalledPlugin {
 
   String get id => manifest.id;
 
+  /// 插件自带的后台；null 表示这个插件没有后台，界面不该显示入口。
+  PluginAdmin? get admin => manifest.admin;
+
   /// 读取某个分区的数据（每次从磁盘读，保证是最新的）。
   Future<Object?> readSection(String source) async {
     final file = File('${dir.path}/data/$source');
