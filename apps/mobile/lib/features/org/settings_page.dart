@@ -127,9 +127,17 @@ class _OrgSettingsPageState extends State<OrgSettingsPage> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.memory, size: 20),
                 title: const Text('内嵌运行时自检'),
-                subtitle: const Text('检查 APK 里的 Node 能否启动、sqlite 与 WebSocket 是否可用'),
+                subtitle: const Text('逐项检查运行时能力：启动、数据库、压缩解压、长连接'),
                 trailing: const Icon(Icons.chevron_right, size: 18),
                 onTap: () => _runNodeCheck(context),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.bug_report_outlined, size: 20),
+                title: const Text('启动预检'),
+                subtitle: const Text('真跑一遍机器人，抓全部输出，用来看崩在哪一步'),
+                trailing: const Icon(Icons.chevron_right, size: 18),
+                onTap: () => _runStartupProbe(context),
               ),
             ],
           ),
@@ -314,6 +322,36 @@ void _runNodeCheck(BuildContext context) async {
               ),
             ],
           ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('关闭')),
+      ],
+    ),
+  );
+}
+
+/// 启动预检：把机器人真拉起来几秒，输出原样显示。
+void _runStartupProbe(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final dir = await NodeHost.instance.anyProjectDir();
+  if (dir == null) {
+    messenger.showSnackBar(
+      const SnackBar(content: Text('还没有解压过机器人代码，先到机器人详情页点一次「启动」')),
+    );
+    return;
+  }
+  messenger.showSnackBar(const SnackBar(content: Text('正在预检，约 5 秒…')));
+  final output = await NodeRuntime.startupProbe(projectDir: dir);
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('启动预检结果'),
+      content: SingleChildScrollView(
+        child: SelectableText(
+          output,
+          style: const TextStyle(fontFamily: 'monospace', fontSize: 11, height: 1.5),
         ),
       ),
       actions: <Widget>[

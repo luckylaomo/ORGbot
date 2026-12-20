@@ -18,6 +18,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 /// 单项检查结果。
@@ -78,7 +79,11 @@ class NodeRuntime {
   /// 单独起进程，超时 15 秒。崩了就是崩了，不影响别的检查。
   static Future<(bool, String)> _run(String node, String tag, String code,
       {String? workDir}) async {
-    final file = File('${Directory.systemTemp.path}/org_chk_$tag.mjs');
+    // 关键：脚本必须写在「有 node_modules 的目录」里。
+    // Node 解析 import 是从**脚本所在路径**往上找 node_modules，不是看 cwd。
+    // 写在系统临时目录里，import('ws') 永远找不到依赖。
+    final baseDir = workDir ?? Directory.systemTemp.path;
+    final file = File('$baseDir/.org_chk_$tag.mjs');
     try {
       // 包一层：异常打印出来，结尾强制 exit(0)，避免"进程不退出"被误判成失败。
       final wrapped = '''
@@ -130,6 +135,53 @@ process.exit(0);
     }
   }
 
+  /// 启动预检：在项目目录里真跑一遍机器人，抓全部输出。
+  ///
+  /// 自检只能验"单个能力能不能用"，验不出"整个机器人启动会不会崩"。
+  /// 这个预检会真的把机器人拉起来，等几秒，然后强制结束，把输出原样返回。
+  /// 崩溃点、缺依赖、配置错误——都能从这段输出里直接看出来。
+  static Future<String> startupProbe({
+    required String projectDir,
+    Duration wait = const Duration(seconds: 4),
+  }) async {
+    final node = nodePath();
+    if (node == null) return '找不到内嵌运行时（libnode.so）';
+    if (!File('$projectDir/src/main.js').existsSync()) {
+      return '项目目录里没有 src/main.js，请先启动一次以解压代码';
+    }
+
+    try {
+      final proc = await Process.start(
+        node,
+        <String>['src/main.js', '--bot'],
+        workingDirectory: projectDir,
+        environment: <String, String>{
+          if (libcxxPath() != null) 'LD_LIBRARY_PATH': nativeLibDir()!,
+        },
+      );
+
+      final buf = StringBuffer();
+      proc.stdout.transform(utf8.decoder).listen(buf.write);
+      proc.stderr.transform(utf8.decoder).listen(buf.write);
+
+      // 等一小会儿，然后再收网。没崩的话主动结束，不留后台进程。
+      int? code;
+      proc.exitCode.then((c) => code = c);
+      await Future<void>.delayed(wait);
+      if (code == null) {
+        proc.kill(ProcessSignal.sigterm);
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        if (code == null) proc.kill(ProcessSignal.sigkill);
+      }
+
+      final text = buf.toString().trim();
+      final head = code == null ? '（预检结束，进程当时仍在运行）' : '（进程退出，退出码 $code）';
+      return text.isEmpty ? '$head\n没有任何输出' : '$head\n$text';
+    } catch (err) {
+      return '预检失败：$err';
+    }
+  }
+
   /// 自检：逐项验证机器人真正依赖的能力。
   static Future<NodeCheckResult> selfCheck({String? projectDir}) async {
     final node = nodePath();
@@ -165,12 +217,56 @@ process.exit(0);
           "console.log(v);",
     );
 
+    // 2b) 真实文件数据库（不是内存库）。
+    //     自检里 :memory: 能过，但机器人用的是带 WAL 的文件库，
+    //     那是完全不同的代码路径（文件 IO + mmap），必须单独验一次。
+    // 依赖类检查（文件库、长连接）必须在项目目录里跑，否则找不到依赖。
+    if (projectDir == null) {
+      items.add(const NodeCheckItem(
+        '依赖类检查（文件库 / 长连接）',
+        true,
+        '跳过：还没有解压过机器人代码。先到机器人详情页点一次「启动」再回来测。',
+      ));
+    }
+
+    if (projectDir != null) await check(
+      '文件数据库 + WAL',
+      'dbfile',
+      "const {DatabaseSync}=await import('node:sqlite');"
+          "const fs=await import('node:fs');"
+          "const p='.org_chk.db';"
+          "try{fs.unlinkSync(p)}catch{}"
+          "const d=new DatabaseSync(p);"
+          "d.exec('PRAGMA journal_mode=WAL');"
+          "d.exec('CREATE TABLE t(a TEXT)');"
+          "d.prepare('INSERT INTO t VALUES (?)').run('ok');"
+          "const v=d.prepare('SELECT a FROM t').get().a;"
+          "console.log(v);",
+      workDir: projectDir,
+    );
+
+    // 2c) 压缩解压 —— 官方网关的部分帧是压缩过的，机器人用流式解压处理。
+    //     同步解压和流式解压是两条不同路径，这里两条都验。
+    await check(
+      '压缩解压',
+      'zlib',
+      "const zlib = (await import('node:zlib')).default;"
+          "const raw = Buffer.from('hello-gateway');"
+          "const packed = zlib.deflateSync(raw);"
+          "const back = zlib.inflateSync(packed).toString();"
+          "const inf = zlib.createInflate({ flush: zlib.constants.Z_SYNC_FLUSH });"
+          "let streamed = '';"
+          "inf.on('data', (c) => { streamed += c.toString(); });"
+          "await new Promise((done) => { inf.on('end', done); inf.end(packed); });"
+          "console.log(back === 'hello-gateway' && streamed.length > 0 ? 'ok' : 'bad');",
+    );
+
     // 3) WebSocket —— QQ 网关靠它。
     //
     // 这里刻意**不碰 globalThis.WebSocket**：这个构建上一碰就 SIGABRT（退出码 -6，
     // 连取属性描述符都会崩）。机器人已经改用随包附带的 ws 包，所以自检也应该
     // 检测 ws 能不能加载，而不是检测那个坏掉的全局对象。
-    await check(
+    if (projectDir != null) await check(
       'WebSocket（ws 包）',
       'ws',
       "const ws = await import('ws');"
