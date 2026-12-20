@@ -207,6 +207,7 @@ class _BotDetailPageState extends State<BotDetailPage> {
                 lastAction: _lastAction,
                 lastOk: _lastOk,
                 localMode: _isLocal(bot),
+                detailText: _statusDetail(status),
                 onControl: _control,
               ),
               const SizedBox(height: D.s3),
@@ -351,6 +352,7 @@ class _StatusCard extends StatelessWidget {
   final String? lastAction;
   final bool lastOk;
   final bool localMode;
+  final String? detailText;
   final void Function(String action, String okText) onControl;
 
   const _StatusCard({
@@ -359,6 +361,7 @@ class _StatusCard extends StatelessWidget {
     required this.busy,
     required this.onControl,
     required this.localMode,
+    this.detailText,
     this.lastAction,
     this.lastOk = true,
   });
@@ -397,10 +400,10 @@ class _StatusCard extends StatelessWidget {
                   ),
               ],
             ),
-            if (_statusDetail(status) != null) ...<Widget>[
+            if (detailText != null) ...<Widget>[
               const SizedBox(height: D.s1),
               Text(
-                _statusDetail(status)!,
+                detailText!,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
