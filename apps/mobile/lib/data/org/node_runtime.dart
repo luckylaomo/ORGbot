@@ -266,8 +266,18 @@ process.exit(0);
     // 这里刻意**不碰 globalThis.WebSocket**：这个构建上一碰就 SIGABRT（退出码 -6，
     // 连取属性描述符都会崩）。机器人已经改用随包附带的 ws 包，所以自检也应该
     // 检测 ws 能不能加载，而不是检测那个坏掉的全局对象。
-    // 长连接：机器人现在用自研客户端（src/gateway/mini-ws.js），
-    // 第三方包在这个运行时上一加载就段错误，已经弃用，不再检测它。
+    // 长连接的四个底层依赖，逐个测。
+    // 之前只知道「长连接整体崩」，但不知道是哪个模块崩的——
+    // 分开测才能定位到具体那一个。
+    await check('网络模块', 'net', "await import('node:net'); console.log('ok');");
+    await check('加密通道', 'tls', "await import('node:tls'); console.log('ok');");
+    await check(
+      '随机数 / 事件 / HTTP',
+      'misc',
+      "await import('node:crypto');await import('node:events');await import('node:http');console.log('ok');",
+    );
+
+    // 最后再整体验一次自研客户端。
     if (projectDir != null) await check(
       '长连接客户端',
       'ws',

@@ -75,10 +75,12 @@ jobs:
 
       # 把 Node 运行时作为 jniLibs 打进 APK：系统会按 so 解压到 nativeLibraryDir，
       # 那里是 Android 唯一允许 exec 的位置（应用私有目录被 SELinux 禁止执行）。
+      # 换用长期支持分支（24.x）：26 这个构建在多个不同代码路径上都会中止进程，
+      # 换一个更保守的版本，稳定性优先。
       - name: 下载并放入 Node 运行时
         run: |
           set -e
-          URL="https://github.com/Towartz/nodejs-arm/releases/download/node-android-v26.13.1-run180/node-v26.13.1-android-arm64-v8a.zip"
+          URL="https://github.com/Towartz/nodejs-arm/releases/download/node-android-v24.x--run148/node-v24.18.1-dev-android-arm64-v8a.zip"
           curl -fL --retry 3 -o /tmp/node.zip "$URL"
           rm -rf /tmp/nodebin && mkdir -p /tmp/nodebin
           unzip -o -q /tmp/node.zip -d /tmp/nodebin
