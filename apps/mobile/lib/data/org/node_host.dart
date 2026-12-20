@@ -169,12 +169,19 @@ class NodeHost {
     if (p == null) return;
     try {
       p.process.kill(ProcessSignal.sigterm);
-      // 给它 3 秒优雅退出，然后强杀。
+      // 给它 3 秒优雅退出。
       await p.process.exitCode.timeout(const Duration(seconds: 3));
     } catch (_) {
+      // 还没退就强杀，并且要等它真的消失再返回——
+      // 否则紧接着的启动会让同一个机器人出现两个实例，
+      // 网关那边会报「会话已绑在另一个 IP 上」并把两边轮流踢掉。
       try {
         p.process.kill(ProcessSignal.sigkill);
       } catch (_) {}
+      for (var i = 0; i < 20; i++) {
+        if (!p.aliveByPid) break;
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
     }
   }
 

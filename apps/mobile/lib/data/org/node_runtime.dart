@@ -189,7 +189,10 @@ process.exit(0);
       // ORG_LOG_FILE 让机器人自己用同步方式写日志。
       // 只靠 shell 重定向不够：标准输出是异步写，进程秒退会丢内容。
       cmd.write('ORG_LOG_FILE="${logFile.path}" ');
-      cmd.write('"${node}" src/main.js --bot ');
+      // exec 让 node 直接替换掉 shell：进程号不变。
+      // 不加 exec 的话，预检结束时杀掉的只是 shell，
+      // 里面的 node 会变成孤儿继续连着网关，和正式启动的实例互相踢。
+      cmd.write('exec "${node}" src/main.js --bot ');
       // 标准输出写到旁边另一个文件：同步日志已经覆盖了同样内容，
       // 写同一个文件会让每条日志出现两遍。
       cmd.write('>> "${logFile.path}.stdout" 2>&1');
