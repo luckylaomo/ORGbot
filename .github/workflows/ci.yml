@@ -83,10 +83,12 @@ jobs:
 
           # 2) 应用显示名
           mf = Path('android/app/src/main/AndroidManifest.xml')
+          import re
           t = mf.read_text()
-          t = t.replace('android:label="changsheng_studio"', 'android:label="ORG bot"')
-          t = t.replace('android:label="ORG bot"', 'android:label="ORG bot"')
+          # project-name 变了，label 也跟着变，所以用正则统一替换
+          t = re.sub(r'android:label="[^"]*"', 'android:label="ORG bot"', t, count=1)
           mf.write_text(t)
+          print('label ->', re.search(r'android:label="[^"]*"', t).group())
 
           # 3) 图标：仓库里的 png 覆盖生成的 mipmap
           icon = Path('assets/icon')
@@ -97,12 +99,19 @@ jobs:
               'mipmap-xxhdpi': 'ic_launcher_144.png',
               'mipmap-xxxhdpi': 'ic_launcher_192.png',
           }
+          copied = 0
           for folder, name in mapping.items():
               target_dir = Path('android/app/src/main/res') / folder
               src = icon / name
               if src.exists():
                   target_dir.mkdir(parents=True, exist_ok=True)
                   shutil.copy(src, target_dir / 'ic_launcher.png')
+                  copied += 1
+          # 自适应图标会让系统优先用 xml，删掉它才会显示我们的 png
+          anydpi = Path('android/app/src/main/res/mipmap-anydpi-v26')
+          if anydpi.exists():
+              shutil.rmtree(anydpi, ignore_errors=True)
+          print('icons copied:', copied)
           print('signing+label+icon done')
           PY
 
