@@ -32,7 +32,8 @@ class SaveBackup {
     required String dbName,
   }) async {
     final docs = await getApplicationSupportDirectory();
-    final dir = Directory('${docs.path}/bots/$botId');
+    // 运行根目录是 runtime/，数据库在它下面的 data/ 里
+    final dir = Directory('${docs.path}/bots/$botId/runtime');
     if (!await dir.exists()) {
       return const BackupResult(false, '机器人目录还没准备好，没法备份');
     }

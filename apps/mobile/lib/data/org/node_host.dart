@@ -71,8 +71,12 @@ class NodeHost {
       if (!await root.exists()) return null;
       await for (final e in root.list()) {
         if (e is! Directory) continue;
-        // 必须有自研长连接客户端才算一个可用的项目目录。
-        if (await File('${e.path}/src/gateway/mini-ws.js').exists()) return e.path;
+        // 运行根目录是 runtime/，入口在它下面
+        final runRoot = Directory('${e.path}/runtime');
+        if (!await runRoot.exists()) continue;
+        await for (final f in runRoot.list(recursive: true)) {
+          if (f is File && f.path.endsWith('main.js')) return runRoot.path;
+        }
       }
     } catch (_) {}
     return null;
@@ -122,16 +126,19 @@ class NodeHost {
     }
 
     try {
-      final entryRel = _entryOf(bot);
+      // 运行根目录是 runtime/：插件里的程序就放在那儿，
+      // 数据与 .env 也都在同一级，运行时按自己的 ROOT 找得到。
+      final runRoot = '${dir.path}/runtime';
+      final entryRel = _entryOf(bot).replaceFirst(RegExp(r'^runtime/'), '');
       final proc = await Process.start(
         node,
         <String>[entryRel, '--bot'],
-        workingDirectory: dir.path,
+        workingDirectory: runRoot,
         environment: <String, String>{
           if (NodeRuntime.libcxxPath() != null)
             'LD_LIBRARY_PATH': NodeRuntime.nativeLibDir()!,
           // 机器人自己写一份同步日志，方便出问题时回看。
-          'ORG_LOG_FILE': '${dir.path}/.org_run.log',
+          'ORG_LOG_FILE': '$runRoot/.org_run.log',
         },
       );
 
@@ -289,11 +296,12 @@ class NodeHost {
   Future<Directory?> projectDirOf(BotConfig bot) async {
     try {
       final docs = await getApplicationSupportDirectory();
-      final dir = Directory('${docs.path}/bots/${bot.id}');
-      if (!await dir.exists()) return null;
-      // 没解压过（缺入口文件）就当不存在
-      if (!await File('${dir.path}/src/main.js').exists()) return null;
-      return dir;
+      final root = Directory('${docs.path}/bots/${bot.id}');
+      if (!await root.exists()) return null;
+      // 运行根目录是 runtime/，数据和程序都在它下面
+      final runRoot = Directory('${root.path}/runtime');
+      if (!await runRoot.exists()) return null;
+      return runRoot;
     } catch (_) {
       return null;
     }
@@ -319,62 +327,60 @@ class NodeHost {
       // 1) 找到这个机器人装的插件（取第一个带运行时的）
       InstalledPlugin? plugin;
       for (final id in bot.plugins) {
-        final p = PluginStore.instance.byId(id);
-        if (p != null && p.manifest.runtimeEntry != null) {
-          plugin = p;
+        final candidate = PluginStore.instance.byId(id);
+        if (candidate != null && candidate.manifest.runtimeEntry != null) {
+          plugin = candidate;
           break;
         }
       }
       if (plugin == null) return null; // 没装插件就没有程序可跑
 
-      // 2) 先记下已有的数据库文件名与内容引用，复制程序时避开它们
+      // 插件里的程序放在 runtime/ 下，所以运行根目录就是 runtime/。
+      // 数据、配置、.env 必须都放进这个根目录，否则运行时按自己的 ROOT
+      // （config.js 的上一级 = runtime/）去找，会找不到数据也读不到凭证。
+      final runRoot = Directory('${dir.path}/runtime');
+      final runData = Directory('${runRoot.path}/data');
+      await runRoot.create(recursive: true);
+      await runData.create(recursive: true);
+
+      // 2) 先记下已有数据库的名字，复制程序时全部跳过
       final existingDbs = <String>{};
-      if (await dataDir.exists()) {
-        await for (final e in dataDir.list()) {
+      if (await runData.exists()) {
+        await for (final e in runData.list()) {
           if (e is File && e.path.toLowerCase().endsWith('.db')) {
             existingDbs.add(e.uri.pathSegments.last);
           }
         }
       }
 
-      // 3) 版本标记：插件 id + 版本 + 入口。只有这些变了才重装程序。
-      final wantMark = '${plugin.id}@${plugin.manifest.version}#${plugin.manifest.runtimeEntry}';
+      // 3) 版本标记：插件 id + 版本。插件升级才重装程序，数据不受影响。
+      final wantMark = '${plugin.id}@${plugin.manifest.version}';
       final marker = File('${dir.path}/.ready');
       final haveMark = await marker.exists() ? (await marker.readAsString()).trim() : '';
 
       if (haveMark != wantMark) {
-        // 复制程序与配置，跳过数据库
-        await dir.create(recursive: true);
-        for (final sub in <String>['runtime', 'package.json']) {
-          final srcPath = '${plugin.dir.path}/$sub';
-          if (sub == 'package.json') {
-            final f = File(srcPath);
-            if (await f.exists()) {
-              await f.copy('${dir.path}/package.json');
-            }
-            continue;
-          }
-          final srcDir = Directory(srcPath);
-          if (!await srcDir.exists()) continue;
-          await for (final e in srcDir.list(recursive: true)) {
+        // 程序：runtime/ 整份复制（src 等）
+        final srcRuntime = Directory('${plugin.dir.path}/runtime');
+        if (await srcRuntime.exists()) {
+          await for (final e in srcRuntime.list(recursive: true)) {
             if (e is! File) continue;
-            final rel = e.path.substring(srcDir.path.length + 1);
-            final target = File('${dir.path}/runtime/$rel');
+            final rel = e.path.substring(srcRuntime.path.length + 1);
+            if (rel.toLowerCase().endsWith('.db')) continue; // 数据不跟程序走
+            final target = File('${runRoot.path}/$rel');
             await target.parent.create(recursive: true);
             await e.copy(target.path);
           }
         }
 
-        // 配置 json：只补不覆盖，避免冲掉用户改过的内容
+        // 配置 json：只补不覆盖，别冲掉用户改过的内容
         final pluginData = Directory('${plugin.dir.path}/data');
         if (await pluginData.exists()) {
-          await dataDir.create(recursive: true);
           await for (final e in pluginData.list()) {
             if (e is! File) continue;
             final name = e.uri.pathSegments.last;
-            if (name.toLowerCase().endsWith('.db')) continue; // 数据库单独处理
-            final target = File('${dataDir.path}/$name');
-            if (await target.exists()) continue; // 不覆盖已有配置
+            if (name.toLowerCase().endsWith('.db')) continue;
+            final target = File('${runData.path}/$name');
+            if (await target.exists()) continue;
             await e.copy(target.path);
           }
         }
@@ -382,27 +388,26 @@ class NodeHost {
         await marker.writeAsString(wantMark);
       }
 
-      // 4) 数据库：只补缺失的，已有的绝不覆盖
+      // 4) 数据库：只补缺失的，已有数据绝不覆盖
       final pluginData = Directory('${plugin.dir.path}/data');
       if (await pluginData.exists()) {
-        await dataDir.create(recursive: true);
         await for (final e in pluginData.list()) {
           if (e is! File) continue;
           final name = e.uri.pathSegments.last;
           if (!name.toLowerCase().endsWith('.db')) continue;
-          if (existingDbs.contains(name)) continue; // 已有数据不动
-          await e.copy('${dataDir.path}/$name');
+          if (existingDbs.contains(name)) continue;
+          await e.copy('${runData.path}/$name');
         }
       }
 
-      // 5) 入口校验
-      final entryRel = plugin.manifest.runtimeEntry ?? 'runtime/src/main.js';
-      final entry = File('${dir.path}/$entryRel');
+      // 5) 入口校验（相对 runtime/）
+      final entryRel = _entryOf(bot).replaceFirst(RegExp(r'^runtime/'), '');
+      final entry = File('${runRoot.path}/$entryRel');
       if (!await entry.exists()) return null;
 
-      // 6) 每次启动重写 .env
+      // 6) 每次启动重写 .env：放在运行根目录，运行时才读得到
       final dbName = dbNameFor(bot);
-      await File('${dir.path}/.env').writeAsString(<String>[
+      await File('${runRoot.path}/.env').writeAsString(<String>[
         'QQ_APP_ID=${bot.appId}',
         'QQ_APP_SECRET=${bot.appSecret}',
         'RUN_MODE=bot',
