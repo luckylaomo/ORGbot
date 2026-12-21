@@ -220,10 +220,40 @@ jobs:
         # 只构建 arm64：产物从 21MB 降到约 8MB，弱网下载更稳
         run: flutter build apk --release --target-platform android-arm64
 
+      # 强制用固定密钥重签。
+      # 只靠 gradle 配置在某些 flutter 版本下会静默回退到 debug 签名，
+      # 导致每次构建证书都不同、用户必须卸载重装。这里直接重签，结果确定。
+      - name: 重签名（固定密钥）
+        working-directory: apps/mobile
+        run: |
+          set -e
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT=$(ls -d "$SDK"/build-tools/*/ 2>/dev/null | sort -V | tail -1)
+          AS="${BT}apksigner"
+          ZA="${BT}zipalign"
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          KS=android-signing/orgbot.jks
+
+          if [ ! -x "$AS" ]; then echo "找不到 apksigner，跳过重签"; exit 0; fi
+
+          echo "=== 重签前 ==="
+          "$AS" verify --print-certs "$APK" 2>/dev/null | grep -i "sha-256" || true
+
+          "$ZA" -p 4 -f "$APK" build/app/outputs/flutter-apk/aligned.apk
+          "$AS" sign \
+            --ks "$KS" --ks-key-alias orgbot \
+            --ks-pass pass:orgbot2026 --key-pass pass:orgbot2026 \
+            --out build/app/outputs/flutter-apk/signed.apk \
+            build/app/outputs/flutter-apk/aligned.apk
+          mv build/app/outputs/flutter-apk/signed.apk "$APK"
+
+          echo "=== 重签后 ==="
+          "$AS" verify --print-certs "$APK" | grep -i "sha-256" || true
+
       - name: 整理产物
         run: |
           mkdir -p out
-          cp apps/mobile/build/app/outputs/flutter-apk/*.apk out/ || true
+          cp apps/mobile/build/app/outputs/flutter-apk/app-release.apk out/ || true
           ls -lh out
 
       - uses: actions/upload-artifact@v4
