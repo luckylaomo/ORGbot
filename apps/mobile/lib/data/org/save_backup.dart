@@ -73,6 +73,68 @@ class SaveBackup {
     return const BackupResult(false, '备份失败：没有可写的目录');
   }
 
+  /// 导出机器人当前数据库到手机可见目录。
+  ///
+  /// 和备份的区别：备份是覆盖前留底，导出是主动拿走一份给用户。
+  /// 内容一致（主库 + WAL + SHM），只是落点和提示语不同。
+  static Future<BackupResult> exportDb({
+    required String botId,
+    required String botName,
+    required String dbName,
+  }) async {
+    final docs = await getApplicationSupportDirectory();
+    // 运行根目录是 runtime/，数据库在它下面的 data/ 里
+    final runRoot = Directory('${docs.path}/bots/$botId/runtime');
+    final db = File('${runRoot.path}/data/$dbName');
+    if (!await db.exists()) {
+      return const BackupResult(false, '当前没有数据库文件可导出');
+    }
+
+    // 主库与 WAL/SHM 一起打，单独一个 .db 可能缺最近提交的数据
+    final files = <({String path, Uint8List bytes})>[];
+    for (final name in <String>[dbName, '$dbName-wal', '$dbName-shm']) {
+      final f = File('${runRoot.path}/data/$name');
+      if (await f.exists()) {
+        files.add((path: name, bytes: await f.readAsBytes()));
+      }
+    }
+    if (files.isEmpty) {
+      return const BackupResult(false, '读不到数据库内容');
+    }
+
+    final bytes = writeZip(files);
+    final zipName = '$botName-导出-${_stamp()}.zip';
+
+    // 导出优先放公开下载目录，用户用文件管理器就能找到
+    final targets = <File>[
+      File('/storage/emulated/0/Download/DSH-Go/导出/$zipName'),
+    ];
+    try {
+      final ext = await getExternalStorageDirectory();
+      if (ext != null) targets.add(File('${ext.path}/export/$zipName'));
+    } catch (_) {
+      // 没有外部目录就跳过
+    }
+    try {
+      final d = await getApplicationDocumentsDirectory();
+      targets.add(File('${d.path}/org_bot/export/$zipName'));
+    } catch (_) {
+      // 同上
+    }
+
+    for (final t in targets) {
+      try {
+        await t.parent.create(recursive: true);
+        await t.writeAsBytes(bytes, flush: true);
+        final kb = (bytes.length / 1024).toStringAsFixed(0);
+        return BackupResult(true, '已导出到\n${t.path}（$kb KB）', t.path);
+      } catch (_) {
+        // 换个位置再试
+      }
+    }
+    return const BackupResult(false, '导出失败：没有可写的目录');
+  }
+
   static Future<List<File>> _candidates(String name) async {
     final list = <File>[];
     // 统一放在应用根目录的 backup/ 下：所有备份、导入导出都在一处，

@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import '../../data/org/bot.dart';
 import '../../data/org/node_host.dart';
 import '../../data/org/probe.dart';
+import '../../data/org/save_backup.dart';
 import '../../data/org/save_importer.dart';
 import '../../data/org/runtime.dart';
 import '../../data/org/plugin_store.dart';
@@ -55,6 +56,30 @@ class _BotDetailPageState extends State<BotDetailPage> {
       SnackBar(
         content: Text(result.message),
         backgroundColor: result.ok ? null : Theme.of(context).colorScheme.error,
+      ),
+    );
+  }
+
+  /// 导出当前数据库。
+  ///
+  /// 运行中不允许导出：SQLite 可能正在写，导出来的可能是半截数据。
+  Future<void> _exportSave(BotConfig bot) async {
+    if (NodeHost.instance.isRunning(bot.id)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('机器人正在运行，请先停止再导出')),
+      );
+      return;
+    }
+    final r = await SaveBackup.exportDb(
+      botId: bot.id,
+      botName: bot.name,
+      dbName: NodeHost.dbNameFor(bot),
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(r.message),
+        backgroundColor: r.ok ? null : Theme.of(context).colorScheme.error,
       ),
     );
   }
@@ -379,10 +404,18 @@ class _BotDetailPageState extends State<BotDetailPage> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.file_upload_outlined, size: 20),
-                    title: const Text('导入玩家存档'),
-                    subtitle: const Text('从手机里选一个 .db 数据库文件导进来；需先停止机器人'),
+                    title: const Text('导入数据'),
+                    subtitle: const Text('从手机里选一个 .db 文件导入；需先停止机器人'),
                     trailing: const Icon(Icons.chevron_right, size: 18),
                     onTap: () => _importSave(bot),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.file_download_outlined, size: 20),
+                    title: const Text('导出数据'),
+                    subtitle: const Text('打包成 zip 存到 Download/DSH-Go/导出；需先停止机器人'),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    onTap: () => _exportSave(bot),
                   ),
                 ],
               ),
