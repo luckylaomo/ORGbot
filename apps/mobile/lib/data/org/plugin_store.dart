@@ -238,6 +238,33 @@ class PluginStore extends ChangeNotifier {
   }
 
   /// 从 zip 字节安装。返回安装后的插件。
+  /// 插件自己的备份目录：<插件目录>/backup/。
+  Future<Directory> backupDirOf(InstalledPlugin plugin) async {
+    final d = Directory('${plugin.dir.path}/backup');
+    await d.create(recursive: true);
+    return d;
+  }
+
+  /// 插件包里携带的数据库文件（data/*.db）。
+  ///
+  /// 导入插件时自动带上，不需要玩家再手动点恢复。
+  Future<File?> bundledSave(InstalledPlugin plugin) async {
+    for (final dir in <Directory>[
+      Directory('${plugin.dir.path}/data'),
+      plugin.dir,
+    ]) {
+      if (!await dir.exists()) continue;
+      try {
+        await for (final e in dir.list()) {
+          if (e is File && e.path.toLowerCase().endsWith('.db')) return e;
+        }
+      } catch (_) {
+        // 读不到就换下一个目录
+      }
+    }
+    return null;
+  }
+
   Future<InstalledPlugin> installFromZip(Uint8List bytes) async {
     final zip = readZip(bytes);
     final loaded = LoadedPlugin.fromZip(zip);

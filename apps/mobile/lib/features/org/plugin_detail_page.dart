@@ -509,9 +509,28 @@ class _BundledSaveSectionState extends State<_BundledSaveSection> {
   @override
   void initState() {
     super.initState();
-    PluginSave.list(widget.plugin).then((v) {
+    PluginSave.list(widget.plugin).then((v) async {
       if (mounted) setState(() => _saves = v);
+      // 插件自带存档就自动应用到装了它的机器人，玩家不用再点一次。
+      if (v.isNotEmpty) await _autoApply(v.first);
     });
+  }
+
+  /// 自动把插件里的数据库应用到装了它的机器人（目标没有库时才做）。
+  Future<void> _autoApply(BundledSave save) async {
+    for (final bot in BotStore.instance.bots) {
+      if (!bot.plugins.contains(widget.plugin.id)) continue;
+      final dir = await NodeHost.instance.ensureProjectDir(bot);
+      if (dir == null) continue;
+      final target = File('${dir.path}/data/${NodeHost.dbNameFor(bot)}');
+      if (await target.exists()) continue; // 已有数据不动
+      await PluginSave.restore(
+        plugin: widget.plugin,
+        save: save,
+        projectDir: dir,
+        targetName: NodeHost.dbNameFor(bot),
+      );
+    }
   }
 
   @override
@@ -525,7 +544,7 @@ class _BundledSaveSectionState extends State<_BundledSaveSection> {
         Text('插件自带的玩家存档', style: theme.textTheme.titleSmall),
         const SizedBox(height: D.s1),
         Text(
-          '把它恢复到机器人上，就能接着以前的进度玩。恢复前会先备份现有存档。',
+          '插件自带这份存档，装上它的机器人会自动用上。需要重来时点右边的按钮。',
           style: theme.textTheme.labelSmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
             height: 1.5,

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://changsheng-studio.dev/schema/item.schema.json",
+  "$id": "https://orgbot.dev/schema/item.schema.json",
   "title": "道具定义",
   "type": "object",
   "additionalProperties": false,

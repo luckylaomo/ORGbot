@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://changsheng-studio.dev/schema/skill.schema.json",
+  "$id": "https://orgbot.dev/schema/skill.schema.json",
   "title": "技能定义",
   "type": "object",
   "additionalProperties": false,

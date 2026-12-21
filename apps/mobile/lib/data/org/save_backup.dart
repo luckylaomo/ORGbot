@@ -74,21 +74,19 @@ class SaveBackup {
 
   static Future<List<File>> _candidates(String name) async {
     final list = <File>[];
-    // 1) 下载目录下的固定子目录，用户好找
-    list.add(File('/storage/emulated/0/Download/DSH-Go/存档备份/$name'));
-    // 2) 应用外部目录，任何机型都能写
-    try {
-      final ext = await getExternalStorageDirectory();
-      if (ext != null) list.add(File('${ext.path}/backups/$name'));
-    } catch (_) {
-      // 没有外部目录就跳过
-    }
-    // 3) 兜底：应用私有目录
+    // 统一放在应用根目录的 backup/ 下：所有备份、导入导出都在一处，
+    // 不用去系统下载目录里翻。
     try {
       final docs = await getApplicationDocumentsDirectory();
-      list.add(File('${docs.path}/org_bot/backups/$name'));
+      list.add(File('${docs.path}/org_bot/backup/$name'));
     } catch (_) {
-      // 同上
+      // 拿不到文档目录就试外部目录
+    }
+    try {
+      final ext = await getExternalStorageDirectory();
+      if (ext != null) list.add(File('${ext.path}/backup/$name'));
+    } catch (_) {
+      // 没有外部目录就跳过
     }
     return list;
   }

@@ -13,7 +13,7 @@
         "合集",
         "小游戏"
       ],
-      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.arcade-2.0.0.zip",
+      "download": "https://raw.githubusercontent.com/luckylaomo/ORGbot/main/plugins/dist/org.tpl.arcade-2.0.0.zip",
       "sha256": "f91c0c6a2823f96c66ad0246befb56eb2ca1c7385ca0fe3159604115d0ffd608",
       "sizeBytes": 4059
     },
@@ -27,7 +27,7 @@
         "模板",
         "卡片"
       ],
-      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.cards-2.0.0.zip",
+      "download": "https://raw.githubusercontent.com/luckylaomo/ORGbot/main/plugins/dist/org.tpl.cards-2.0.0.zip",
       "sha256": "7f9b16a5912763e1f4ebea8f74d29b91a23e1c4352df56be008a3528bb45ad8c",
       "sizeBytes": 5846
     },
@@ -41,7 +41,7 @@
         "模板",
         "数据"
       ],
-      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.data-2.0.0.zip",
+      "download": "https://raw.githubusercontent.com/luckylaomo/ORGbot/main/plugins/dist/org.tpl.data-2.0.0.zip",
       "sha256": "e1d0f1dceecd0fcceffd9a402771bc77cbd290a6e88a773816897c27852c8126",
       "sizeBytes": 3230
     },
@@ -56,7 +56,7 @@
         "事件",
         "活动"
       ],
-      "download": "https://raw.githubusercontent.com/luckylaomo/changsheng-studio/main/plugins/dist/org.tpl.events-2.0.0.zip",
+      "download": "https://raw.githubusercontent.com/luckylaomo/ORGbot/main/plugins/dist/org.tpl.events-2.0.0.zip",
       "sha256": "c91e99aa65a62b7a5624a54e39b6b8b89a211cf6fa1b64932e77f3f90a1fb328",
       "sizeBytes": 3865
     }

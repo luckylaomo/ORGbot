@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://changsheng-studio.dev/schema/common.schema.json",
+  "$id": "https://orgbot.dev/schema/common.schema.json",
   "title": "公共定义",
   "description": "所有实体共享的基础字段与片段。其他 schema 通过 $ref 引用本文件的 $defs。",
   "$defs": {

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://changsheng-studio.dev/schema/pack.schema.json",
+  "$id": "https://orgbot.dev/schema/pack.schema.json",
   "title": "配置包",
   "description": "一个可导入导出的完整内容单元。社区分享以本文件为入口。",
   "type": "object",

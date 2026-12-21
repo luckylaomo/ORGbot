@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://changsheng-studio.dev/schema/equipment.schema.json",
+  "$id": "https://orgbot.dev/schema/equipment.schema.json",
   "title": "装备定义",
   "type": "object",
   "additionalProperties": false,

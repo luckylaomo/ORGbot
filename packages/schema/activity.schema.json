@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://changsheng-studio.dev/schema/activity.schema.json",
+  "$id": "https://orgbot.dev/schema/activity.schema.json",
   "title": "活动定义",
   "type": "object",
   "additionalProperties": false,

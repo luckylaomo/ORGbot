@@ -46,7 +46,65 @@ jobs:
       - name: 生成 Android 平台目录
         working-directory: apps/mobile
         run: |
-          flutter create --platforms=android --org com.changsheng --project-name changsheng_studio .
+          flutter create --platforms=android --org com.changsheng --project-name orgbot .
+
+      # 固定签名 + 应用名与图标。
+      # 每次构建用同一个 keystore，覆盖安装才不会被系统拒绝（换签名必须卸载，数据就没了）。
+      - name: 配置签名与应用信息
+        working-directory: apps/mobile
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+
+          # 1) 签名配置
+          gradle = Path('android/app/build.gradle.kts')
+          if not gradle.exists():
+              gradle = Path('android/app/build.gradle')
+          g = gradle.read_text()
+          signing = '''
+          signingConfigs {
+              create("release") {
+                  storeFile = file("../android-signing/orgbot.jks")
+                  storePassword = "orgbot2026"
+                  keyAlias = "orgbot"
+                  keyPassword = "orgbot2026"
+              }
+          }
+          '''
+          if 'android-signing' not in g:
+              if 'android {' in g:
+                  g = g.replace('android {', 'android {' + signing, 1)
+              g = g.replace('signingConfig = signingConfigs.getByName("debug")',
+                            'signingConfig = signingConfigs.getByName("release")')
+              g = g.replace('signingConfig signingConfigs.debug',
+                            'signingConfig signingConfigs.release')
+              gradle.write_text(g)
+
+          # 2) 应用显示名
+          mf = Path('android/app/src/main/AndroidManifest.xml')
+          t = mf.read_text()
+          t = t.replace('android:label="changsheng_studio"', 'android:label="ORG bot"')
+          t = t.replace('android:label="ORG bot"', 'android:label="ORG bot"')
+          mf.write_text(t)
+
+          # 3) 图标：仓库里的 png 覆盖生成的 mipmap
+          icon = Path('assets/icon')
+          mapping = {
+              'mipmap-mdpi': 'ic_launcher_48.png',
+              'mipmap-hdpi': 'ic_launcher_72.png',
+              'mipmap-xhdpi': 'ic_launcher_96.png',
+              'mipmap-xxhdpi': 'ic_launcher_144.png',
+              'mipmap-xxxhdpi': 'ic_launcher_192.png',
+          }
+          for folder, name in mapping.items():
+              target_dir = Path('android/app/src/main/res') / folder
+              src = icon / name
+              if src.exists():
+                  target_dir.mkdir(parents=True, exist_ok=True)
+                  shutil.copy(src, target_dir / 'ic_launcher.png')
+          print('signing+label+icon done')
+          PY
 
       # flutter create 只把 INTERNET 权限写进 debug/profile 的 manifest，
       # 主 manifest 里没有 → release 包无法联网，市场必然连不上。
