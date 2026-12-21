@@ -210,6 +210,12 @@ class McpServer {
     }
 
     final reply = await _dispatch(msg);
+    // 通知类消息（没有 id）按 JSON-RPC 规范不返回内容
+    if (reply == null) {
+      res.statusCode = 202;
+      await res.close();
+      return;
+    }
     res.headers.contentType = ContentType.json;
     res.write(jsonEncode(reply));
     await res.close();
@@ -223,7 +229,7 @@ class McpServer {
   }
 
   /// 分发一个 JSON-RPC 消息。
-  Future<Map<String, Object?>> _dispatch(Map<String, dynamic> msg) async {
+  Future<Map<String, Object?>?> _dispatch(Map<String, dynamic> msg) async {
     final id = msg['id'];
     final method = msg['method'] as String?;
 
@@ -253,8 +259,9 @@ class McpServer {
 
         case 'notifications/initialized':
         case 'initialized':
+        case 'notifications/cancelled':
           // 通知没有 id，不回包
-          return <String, Object?>{'jsonrpc': '2.0'};
+          return null;
 
         case 'ping':
           return ok(<String, Object?>{});
