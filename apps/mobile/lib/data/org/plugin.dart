@@ -210,11 +210,20 @@ class PluginAdmin {
   /// 一句话说明。
   final String desc;
 
+  /// 可管理的数据集合名。后台据此列出有哪些表可管，
+  /// 不预设是"玩家"还是"订单"——插件声明什么就管什么。
+  final List<String> collections;
+
+  /// 插件提供的自定义动作名（如发放、重置、结算），后台会生成对应按钮。
+  final List<String> actions;
+
   const PluginAdmin({
     this.port = 0,
     this.path = '/',
     this.label = '管理后台',
     this.desc = '',
+    this.collections = const <String>[],
+    this.actions = const <String>[],
   });
 
   bool get usable => port > 0;
@@ -224,6 +233,9 @@ class PluginAdmin {
         path: (j['path'] as String?) ?? '/',
         label: (j['label'] as String?) ?? '管理后台',
         desc: (j['desc'] as String?) ?? '',
+        collections:
+            (j['collections'] as List?)?.whereType<String>().toList() ?? const <String>[],
+        actions: (j['actions'] as List?)?.whereType<String>().toList() ?? const <String>[],
       );
 }
 
@@ -241,6 +253,10 @@ class PluginManifest {
   final String dataDir;
   final String? runtimeEntry;
   final String? runtimeNode;
+
+  /// 插件用的数据库文件名（放在机器人 data/ 下）。
+  /// 声明了就用它；没声明且插件带 .db 就用那个文件名；都没有就用 data.db。
+  final String? runtimeDb;
   final List<String> permissions;
   final List<String> platforms;
 
@@ -261,6 +277,7 @@ class PluginManifest {
     this.dataDir = 'data',
     this.runtimeEntry,
     this.runtimeNode,
+    this.runtimeDb,
     this.permissions = const <String>[],
     this.platforms = const <String>[],
     this.admin,
@@ -283,6 +300,7 @@ class PluginManifest {
       dataDir: (j['dataDir'] as String?) ?? 'data',
       runtimeEntry: rt['entry'] as String?,
       runtimeNode: rt['node'] as String?,
+      runtimeDb: rt['db'] as String?,
       permissions:
           (j['permissions'] as List?)?.whereType<String>().toList() ?? const <String>[],
       platforms: (j['platforms'] as List?)?.whereType<String>().toList() ??
@@ -306,7 +324,12 @@ class PluginManifest {
         if (icon != null) 'icon': icon,
         'panels': panelsPath,
         'dataDir': dataDir,
-        if (runtimeEntry != null) 'runtime': {'entry': runtimeEntry, 'node': runtimeNode},
+        if (runtimeEntry != null)
+          'runtime': {
+            'entry': runtimeEntry,
+            if (runtimeNode != null) 'node': runtimeNode,
+            if (runtimeDb != null) 'db': runtimeDb,
+          },
         if (permissions.isNotEmpty) 'permissions': permissions,
         if (platforms.isNotEmpty) 'platforms': platforms,
         if (admin != null && admin!.usable)
@@ -315,6 +338,8 @@ class PluginManifest {
             'path': admin!.path,
             'label': admin!.label,
             if (admin!.desc.isNotEmpty) 'desc': admin!.desc,
+            if (admin!.collections.isNotEmpty) 'collections': admin!.collections,
+            if (admin!.actions.isNotEmpty) 'actions': admin!.actions,
           },
       };
 

@@ -122,9 +122,10 @@ class NodeHost {
     }
 
     try {
+      final entryRel = _entryOf(bot);
       final proc = await Process.start(
         node,
-        <String>['src/main.js', '--bot'],
+        <String>[entryRel, '--bot'],
         workingDirectory: dir.path,
         environment: <String, String>{
           if (NodeRuntime.libcxxPath() != null)
@@ -247,45 +248,28 @@ class NodeHost {
   ///
   /// 优先用机器人配置里显式指定的 engine；只有设为 auto 时才靠插件判断。
   /// 之前只靠插件判断，插件装了却没关联到这台机器人时会认错，
-  /// 表现成"装了橘子却跑成长生渡"。
-  /// 这个机器人用的数据库文件名。
-  ///
-  /// 两个本体的库名不同：长生渡是 changsheng.db，橘子是 orange.db。
-  /// 之前写死成 changsheng.db，导致橘子恢复的 orange.db 根本没被读——
-  /// 表现就是"恢复成功了，但排行榜还是空的"。
-  static String dbNameFor(BotConfig bot) {
-    if (bot.engine == 'juzi') return 'orange.db';
-    if (bot.engine == 'changsheng') return 'changsheng.db';
-    // 自动模式跟本体走，和 _assetFor 保持一致
-    final ids = <String>[...bot.plugins];
-    final joined = ids.join(' ').toLowerCase();
-    if (joined.contains('juzi') || joined.contains('橘子')) return 'orange.db';
-    return 'changsheng.db';
+  /// 机器人入口脚本的相对路径（相对机器人目录）。
+  static String _entryOf(BotConfig bot) {
+    for (final id in bot.plugins) {
+      final p = PluginStore.instance.byId(id);
+      final e = p?.manifest.runtimeEntry;
+      if (e != null && e.trim().isNotEmpty) return e.trim();
+    }
+    return 'runtime/src/main.js';
   }
 
-  static const List<String> engineOptions = <String>['auto', 'changsheng', 'juzi'];
-
-  static String engineLabel(String engine) => switch (engine) {
-        'changsheng' => '长生渡',
-        'juzi' => '橘子修仙传',
-        _ => '按插件自动判断',
-      };
-
-  String _assetFor(BotConfig bot) {
-    if (bot.engine == 'juzi') return 'assets/bot_juzi.zip';
-    if (bot.engine == 'changsheng') return 'assets/bot.zip';
-
-    // 自动模式：先看这台机器人关联的插件，再看商店里装了哪些，
-    // 只有一个玩法时直接用它，避免"装了却没关联"导致认错。
-    final ids = <String>[...bot.plugins];
-    if (ids.isEmpty) {
-      for (final p in PluginStore.instance.plugins) {
-        ids.add(p.id);
-      }
+  /// 这个机器人用的数据库文件名。
+  ///
+  /// 优先级：插件清单里声明的 runtime.db → 插件包里带的 .db 文件名 → data.db。
+  /// APP 不再认识任何具体玩法的库名，全部由插件决定。
+  static String dbNameFor(BotConfig bot) {
+    for (final id in bot.plugins) {
+      final p = PluginStore.instance.byId(id);
+      if (p == null) continue;
+      final declared = p.manifest.runtimeDb;
+      if (declared != null && declared.trim().isNotEmpty) return declared.trim();
     }
-    final joined = ids.join(' ').toLowerCase();
-    if (joined.contains('juzi') || joined.contains('橘子')) return 'assets/bot_juzi.zip';
-    return 'assets/bot.zip';
+    return 'data.db';
   }
 
   /// 机器人的项目目录。已解压过就返回路径，否则 null。
@@ -316,58 +300,114 @@ class NodeHost {
   }
 
   /// 解压项目并写入 .env。已存在则跳过解压（保留玩家改过的数据）。
+  /// 准备机器人目录：从插件复制程序，保护已存在的数据库。
+  ///
+  /// 目录结构：
+  ///   bots/<id>/runtime/src/main.js   程序（来自插件，可覆盖）
+  ///   bots/<id>/data/*.json           插件配置（可覆盖）
+  ///   bots/<id>/data/*.db             数据（永不覆盖）
+  ///   bots/<id>/.env                  每次启动重写
+  ///
+  /// 关键原则：**程序可以重装，数据不能丢**。
+  /// 所以复制前记下现有 db 的名字，复制后原样保留，绝不覆盖。
   Future<Directory?> _prepareProject(BotConfig bot) async {
     try {
       final docs = await getApplicationSupportDirectory();
       final dir = Directory('${docs.path}/bots/${bot.id}');
-      final marker = File('${dir.path}/.ready');
-      final asset = _assetFor(bot);
+      final dataDir = Directory('${dir.path}/data');
 
-      // 标记里记下用的哪个本体；换了插件就重新解压。
-      final wantMark = '$asset';
-      final haveMark = await marker.exists() ? (await marker.readAsString()).trim() : '';
-      if (haveMark != wantMark) {
-        if (await dir.exists()) await dir.delete(recursive: true);
+      // 1) 找到这个机器人装的插件（取第一个带运行时的）
+      InstalledPlugin? plugin;
+      for (final id in bot.plugins) {
+        final p = PluginStore.instance.byId(id);
+        if (p != null && p.manifest.runtimeEntry != null) {
+          plugin = p;
+          break;
+        }
+      }
+      if (plugin == null) return null; // 没装插件就没有程序可跑
+
+      // 2) 先记下已有的数据库文件名与内容引用，复制程序时避开它们
+      final existingDbs = <String>{};
+      if (await dataDir.exists()) {
+        await for (final e in dataDir.list()) {
+          if (e is File && e.path.toLowerCase().endsWith('.db')) {
+            existingDbs.add(e.uri.pathSegments.last);
+          }
+        }
       }
 
-      if (!await marker.exists()) {
-        final raw = await rootBundle.load(_assetFor(bot));
-        final archive = readZip(Uint8List.sublistView(raw));
-        for (final entry in archive.entries) {
-          final target = File('${dir.path}/${entry.path}');
-          await target.parent.create(recursive: true);
-          await target.writeAsBytes(entry.bytes, flush: true);
-        }
+      // 3) 版本标记：插件 id + 版本 + 入口。只有这些变了才重装程序。
+      final wantMark = '${plugin.id}@${plugin.manifest.version}#${plugin.manifest.runtimeEntry}';
+      final marker = File('${dir.path}/.ready');
+      final haveMark = await marker.exists() ? (await marker.readAsString()).trim() : '';
+
+      if (haveMark != wantMark) {
+        // 复制程序与配置，跳过数据库
         await dir.create(recursive: true);
+        for (final sub in <String>['runtime', 'package.json']) {
+          final srcPath = '${plugin.dir.path}/$sub';
+          if (sub == 'package.json') {
+            final f = File(srcPath);
+            if (await f.exists()) {
+              await f.copy('${dir.path}/package.json');
+            }
+            continue;
+          }
+          final srcDir = Directory(srcPath);
+          if (!await srcDir.exists()) continue;
+          await for (final e in srcDir.list(recursive: true)) {
+            if (e is! File) continue;
+            final rel = e.path.substring(srcDir.path.length + 1);
+            final target = File('${dir.path}/runtime/$rel');
+            await target.parent.create(recursive: true);
+            await e.copy(target.path);
+          }
+        }
+
+        // 配置 json：只补不覆盖，避免冲掉用户改过的内容
+        final pluginData = Directory('${plugin.dir.path}/data');
+        if (await pluginData.exists()) {
+          await dataDir.create(recursive: true);
+          await for (final e in pluginData.list()) {
+            if (e is! File) continue;
+            final name = e.uri.pathSegments.last;
+            if (name.toLowerCase().endsWith('.db')) continue; // 数据库单独处理
+            final target = File('${dataDir.path}/$name');
+            if (await target.exists()) continue; // 不覆盖已有配置
+            await e.copy(target.path);
+          }
+        }
+
         await marker.writeAsString(wantMark);
       }
 
-      // 完整性校验：解压出来必须是可读的 JS 文本。
-      // 如果 zip 解压出错（压缩方式不支持、目录穿越被拦等），这里能立刻发现，
-      // 而不是等 Node 报一堆语法错误。
-      final entry = File('${dir.path}/src/main.js');
+      // 4) 数据库：只补缺失的，已有的绝不覆盖
+      final pluginData = Directory('${plugin.dir.path}/data');
+      if (await pluginData.exists()) {
+        await dataDir.create(recursive: true);
+        await for (final e in pluginData.list()) {
+          if (e is! File) continue;
+          final name = e.uri.pathSegments.last;
+          if (!name.toLowerCase().endsWith('.db')) continue;
+          if (existingDbs.contains(name)) continue; // 已有数据不动
+          await e.copy('${dataDir.path}/$name');
+        }
+      }
+
+      // 5) 入口校验
+      final entryRel = plugin.manifest.runtimeEntry ?? 'runtime/src/main.js';
+      final entry = File('${dir.path}/$entryRel');
       if (!await entry.exists()) return null;
-      final head = await entry.readAsString().catchError((_) => '');
-      // main.js 的第一行注释是稳定的特征，用它判断解压是否成功。
-      if (!head.contains('终端模拟器') || !head.contains('import')) {
-        return null;
-      }
 
-      // 长连接客户端必须落盘，否则连不上网关。
-      if (!await File('${dir.path}/src/gateway/mini-ws.js').exists()) {
-        return null;
-      }
-
-      // 每次启动都重写 .env：玩家可能刚改过凭证。
-      final env = File('${dir.path}/.env');
-      await env.writeAsString(<String>[
+      // 6) 每次启动重写 .env
+      final dbName = dbNameFor(bot);
+      await File('${dir.path}/.env').writeAsString(<String>[
         'QQ_APP_ID=${bot.appId}',
         'QQ_APP_SECRET=${bot.appSecret}',
         'RUN_MODE=bot',
-        'DB_PATH=./data/${dbNameFor(bot)}',
+        'DB_PATH=./data/$dbName',
         'LOG_LEVEL=info',
-        // 本机模式下机器人不需要对外开端口，避免和远程模式冲突。
-        // 端口按机器人分配，避免多台机器人抢同一个端口。
         'BRIDGE_PORT=${bot.port}',
         'BRIDGE_ENABLED=false',
       ].join('\n'));

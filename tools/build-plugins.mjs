@@ -50,7 +50,7 @@ function walk(dir, base = dir, acc = []) {
  * @param {object} opts.panels    ui/panels.json 内容
  * @param {string[]} [opts.dataFiles] 要包含的 data 文件名（不带路径）
  */
-function buildPlugin({ srcDir, manifest, panels, dataFiles, extraFiles = [] }) {
+function buildPlugin({ srcDir, manifest, panels, dataFiles, extraFiles = [], extraData = [] }) {
   const entries = [];
 
   entries.push({ path: 'org.plugin.json', data: JSON.stringify(manifest, null, 2) });
@@ -65,6 +65,13 @@ function buildPlugin({ srcDir, manifest, panels, dataFiles, extraFiles = [] }) {
       continue;
     }
     entries.push({ path: `data/${name}`, data: fs.readFileSync(file) });
+  }
+
+  // 额外数据（数据库等二进制文件），原样搬运
+  for (const name of extraData) {
+    const file = path.join(dataDir, name);
+    if (fs.existsSync(file)) entries.push({ path: `data/${name}`, data: fs.readFileSync(file) });
+    else console.warn(`  跳过缺失的数据文件：${name}`);
   }
 
   // 额外文件（如生成的卡片配置），路径相对插件根目录
@@ -417,7 +424,7 @@ if (fs.existsSync(CHANGSHENG_DIR)) {
       description: '修仙文字游戏：31 境修炼、副本、秘境、宗门、生活职业与月历签到。',
       tags: ['修仙', '文字', '养成'],
       license: 'MIT',
-      runtime: { entry: 'runtime/src/main.js', node: '>=22.5.0', mode: 'bot' },
+      runtime: { entry: 'runtime/src/main.js', node: '>=22.5.0', mode: 'bot', db: 'orange.db' },
       panels: 'ui/panels.json',
       dataDir: 'data',
       permissions: ['config:read', 'config:write', 'message:send'],
@@ -448,21 +455,26 @@ if (fs.existsSync(JUZI_DIR)) {
       description: '修仙文字游戏：30 境、妖兽、灵宠、法宝、地图探索与天劫。',
       tags: ['修仙', '文字', '探索'],
       license: 'MIT',
-      runtime: { entry: 'runtime/src/main.js', node: '>=22.5.0', mode: 'bot' },
+      runtime: { entry: 'runtime/src/main.js', node: '>=22.5.0', mode: 'bot', db: 'orange.db' },
       panels: 'ui/panels.json',
       dataDir: 'data',
       permissions: ['config:read', 'config:write', 'message:send'],
       platform: ['qq'],
-      // 自带管理后台：装了这个插件，插件页和机器人页都会出现「打开后台」。
+      // 自带管理后台：声明后插件页与机器人页会出现「打开后台」。
+      // 通用数据管理，不预设业务类型。
       admin: {
         port: 8888,
         path: '/',
-        label: 'GM 管理后台',
-        desc: '管理玩家数据、装备与物品发放，同一 WiFi 下手机电脑都能打开',
+        label: '管理后台',
+        desc: '管理数据集合与批量操作，同一 WiFi 下手机电脑都能打开',
+        collections: ['players', 'inventory'],
+        actions: ['grant-all'],
       },
     },
     panels: juziPanels,
     extraFiles: cardFiles(juziCards),
+    // 玩家存档一起带走，导入插件就自带数据
+    extraData: ['orange.db'],
     dataFiles: [
       'realms.json', 'monsters.json', 'items.json', 'techniques.json',
       'maps.json', 'pets.json', 'treasures.json', 'events.json',

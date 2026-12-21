@@ -14,6 +14,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'node_host.dart';
+
 /// 机器人运行状态。
 enum BotRuntimeState { unknown, offline, starting, online, error }
 
@@ -35,11 +37,6 @@ class BotConfig {
   /// 已安装插件的 id 列表。
   List<String> plugins;
 
-  /// 玩法本体：auto（按插件自动判断）/ changsheng / juzi。
-  /// 自动判断偶尔会认错（比如插件装了但没关联到这台机器人），
-  /// 所以给用户一个显式选项，出问题时可以直接指定。
-  String engine;
-
   /// 服务端口（本机模式每台机器人各占一个，避免互相冲突）。
   int port;
 
@@ -60,7 +57,6 @@ class BotConfig {
     this.token = '',
     this.runtimeMode = 'local',
     List<String>? plugins,
-    this.engine = 'auto',
     this.port = 8788,
     this.rootEnhanced = false,
     this.enabled = true,
@@ -78,7 +74,6 @@ class BotConfig {
         token: (j['token'] as String?) ?? '',
         runtimeMode: (j['runtimeMode'] as String?) ?? 'local',
         plugins: (j['plugins'] as List?)?.whereType<String>().toList(),
-        engine: (j['engine'] as String?) ?? 'auto',
         port: (j['port'] as num?)?.toInt() ?? 8788,
         rootEnhanced: (j['rootEnhanced'] as bool?) ?? false,
         enabled: (j['enabled'] as bool?) ?? true,
@@ -95,7 +90,6 @@ class BotConfig {
         'token': token,
         'runtimeMode': runtimeMode,
         'plugins': plugins,
-        'engine': engine,
         'port': port,
         'rootEnhanced': rootEnhanced,
         'enabled': enabled,
@@ -108,7 +102,6 @@ class BotConfig {
         platform: platform,
         appId: appId,
         appSecret: appSecret,
-        engine: engine,
         port: port,
         host: host,
         token: token,
@@ -274,7 +267,6 @@ class BotStore extends ChangeNotifier {
     required String name,
     required String appId,
     required String appSecret,
-    String? engine,
     int? port,
     String host = 'http://127.0.0.1:8788',
     String token = '',
@@ -288,7 +280,6 @@ class BotStore extends ChangeNotifier {
       name: name,
       appId: appId,
       appSecret: appSecret,
-      engine: engine ?? 'auto',
       // 没指定端口就自动挑一个空的，避免两台机器人抢同一个。
       port: port ?? nextFreePort(),
       host: host,
@@ -348,6 +339,10 @@ class BotStore extends ChangeNotifier {
       await _persist();
       notifyListeners();
     }
+    // 关联完立刻把运行环境与数据准备好：
+    // 插件带库就放进去，没带就留空由它的运行时自己建表。
+    // 这样"装上插件"就等于"能跑了"，不需要额外操作。
+    await NodeHost.instance.ensureProjectDir(bot);
   }
 
   Future<void> detachPlugin(String botId, String pluginId) async {

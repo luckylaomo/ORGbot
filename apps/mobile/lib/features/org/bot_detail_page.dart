@@ -113,34 +113,165 @@ class _BotDetailPageState extends State<BotDetailPage> {
     );
   }
 
-  /// 选择玩法本体。自动判断认错时，用户可以在这里直接指定。
-  Future<void> _pickEngine(BotConfig bot) async {
-    final picked = await showModalBottomSheet<String>(
+  /// 复制插件后台地址。端口取自插件声明，不写死。
+  Future<void> _copyAdminAddress(BotConfig bot, InstalledPlugin plugin) async {
+    final admin = plugin.admin;
+    if (admin == null || !admin.usable) return;
+    final addresses = <String>[
+      'http://127.0.0.1:${admin.port}${admin.path}',
+    ];
+    try {
+      for (final list in (await NetworkInterface.list()).map((i) => i.addresses)) {
+        for (final a in list) {
+          if (a.type == InternetAddressType.IPv4 && !a.isLoopback) {
+            addresses.add('http://${a.address}:${admin.port}${admin.path}');
+          }
+        }
+      }
+    } catch (_) {
+      // 拿不到局域网 IP 就只给本机地址
+    }
+
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('选择这个机器人跑哪个玩法'),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text('${admin.label}地址（先在详情页点「启动」）'),
             ),
-            for (final e in NodeHost.engineOptions)
+            for (final a in addresses)
               ListTile(
-                title: Text(NodeHost.engineLabel(e)),
-                trailing: bot.engine == e ? const Icon(Icons.check, size: 18) : null,
-                onTap: () => Navigator.pop(ctx, e),
+                title: Text(a, style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
+                subtitle: a.contains('127.0.0.1')
+                    ? const Text('本机浏览器打开', style: TextStyle(fontSize: 12))
+                    : const Text('同一 WiFi 的电脑/手机打开', style: TextStyle(fontSize: 12)),
+                trailing: const Icon(Icons.copy, size: 18),
+                onTap: () async {
+                  await Clipboard.setData(ClipboardData(text: a));
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('已复制 $a')),
+                    );
+                  }
+                },
               ),
+            const SizedBox(height: 8),
           ],
         ),
       ),
     );
-    if (picked == null || picked == bot.engine) return;
-    setState(() => bot.engine = picked);
-    await _bots.save(bot);
+  }
+
+  /// 复制插件后台地址。端口取自插件声明，不写死。
+  Future<void> _copyAdminAddress(BotConfig bot, InstalledPlugin plugin) async {
+    final admin = plugin.admin;
+    if (admin == null || !admin.usable) return;
+    final addresses = <String>[
+      'http://127.0.0.1:${admin.port}${admin.path}',
+    ];
+    try {
+      for (final list in (await NetworkInterface.list()).map((i) => i.addresses)) {
+        for (final a in list) {
+          if (a.type == InternetAddressType.IPv4 && !a.isLoopback) {
+            addresses.add('http://${a.address}:${admin.port}${admin.path}');
+          }
+        }
+      }
+    } catch (_) {
+      // 拿不到局域网 IP 就只给本机地址
+    }
+
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('已切换为${NodeHost.engineLabel(picked)}，下次启动生效')),
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text('${admin.label}地址（先在详情页点「启动」）'),
+            ),
+            for (final a in addresses)
+              ListTile(
+                title: Text(a, style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
+                subtitle: a.contains('127.0.0.1')
+                    ? const Text('本机浏览器打开', style: TextStyle(fontSize: 12))
+                    : const Text('同一 WiFi 的电脑/手机打开', style: TextStyle(fontSize: 12)),
+                trailing: const Icon(Icons.copy, size: 18),
+                onTap: () async {
+                  await Clipboard.setData(ClipboardData(text: a));
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('已复制 $a')),
+                    );
+                  }
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 复制插件后台地址。端口取自插件声明，不写死。
+  Future<void> _copyAdminAddress(BotConfig bot, InstalledPlugin plugin) async {
+    final admin = plugin.admin;
+    if (admin == null || !admin.usable) return;
+    final addresses = <String>[
+      'http://127.0.0.1:${admin.port}${admin.path}',
+    ];
+    try {
+      for (final list in (await NetworkInterface.list()).map((i) => i.addresses)) {
+        for (final a in list) {
+          if (a.type == InternetAddressType.IPv4 && !a.isLoopback) {
+            addresses.add('http://${a.address}:${admin.port}${admin.path}');
+          }
+        }
+      }
+    } catch (_) {
+      // 拿不到局域网 IP 就只给本机地址
+    }
+
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text('${admin.label}地址（先在详情页点「启动」）'),
+            ),
+            for (final a in addresses)
+              ListTile(
+                title: Text(a, style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
+                subtitle: a.contains('127.0.0.1')
+                    ? const Text('本机浏览器打开', style: TextStyle(fontSize: 12))
+                    : const Text('同一 WiFi 的电脑/手机打开', style: TextStyle(fontSize: 12)),
+                trailing: const Icon(Icons.copy, size: 18),
+                onTap: () async {
+                  await Clipboard.setData(ClipboardData(text: a));
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('已复制 $a')),
+                    );
+                  }
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
     );
   }
 
@@ -376,13 +507,6 @@ class _BotDetailPageState extends State<BotDetailPage> {
                   _kv('平台', bot.platform.toUpperCase()),
                   _kv('AppID', bot.appId.isEmpty ? '未填写' : bot.appId),
                   _kv('运行方式', bot.runtimeMode == 'local' ? '本机' : '远程'),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('玩法本体'),
-                    subtitle: Text(NodeHost.engineLabel(bot.engine)),
-                    trailing: const Icon(Icons.chevron_right, size: 18),
-                    onTap: () => _pickEngine(bot),
-                  ),
                   _kv('服务端口', '${bot.port}'),
                   // 后台入口由插件声明决定：装了带后台的插件才显示，
                   // 没有就完全不出现，避免点开一片空白。
