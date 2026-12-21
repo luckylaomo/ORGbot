@@ -248,6 +248,21 @@ class NodeHost {
   /// 优先用机器人配置里显式指定的 engine；只有设为 auto 时才靠插件判断。
   /// 之前只靠插件判断，插件装了却没关联到这台机器人时会认错，
   /// 表现成"装了橘子却跑成长生渡"。
+  /// 这个机器人用的数据库文件名。
+  ///
+  /// 两个本体的库名不同：长生渡是 changsheng.db，橘子是 orange.db。
+  /// 之前写死成 changsheng.db，导致橘子恢复的 orange.db 根本没被读——
+  /// 表现就是"恢复成功了，但排行榜还是空的"。
+  static String dbNameFor(BotConfig bot) {
+    if (bot.engine == 'juzi') return 'orange.db';
+    if (bot.engine == 'changsheng') return 'changsheng.db';
+    // 自动模式跟本体走，和 _assetFor 保持一致
+    final ids = <String>[...bot.plugins];
+    final joined = ids.join(' ').toLowerCase();
+    if (joined.contains('juzi') || joined.contains('橘子')) return 'orange.db';
+    return 'changsheng.db';
+  }
+
   static const List<String> engineOptions = <String>['auto', 'changsheng', 'juzi'];
 
   static String engineLabel(String engine) => switch (engine) {
@@ -338,7 +353,7 @@ class NodeHost {
         'QQ_APP_ID=${bot.appId}',
         'QQ_APP_SECRET=${bot.appSecret}',
         'RUN_MODE=bot',
-        'DB_PATH=./data/changsheng.db',
+        'DB_PATH=./data/${dbNameFor(bot)}',
         'LOG_LEVEL=info',
         // 本机模式下机器人不需要对外开端口，避免和远程模式冲突。
         // 端口按机器人分配，避免多台机器人抢同一个端口。

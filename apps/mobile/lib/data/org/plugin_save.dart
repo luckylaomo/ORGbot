@@ -71,10 +71,13 @@ class PluginSave {
     required InstalledPlugin plugin,
     required BundledSave save,
     required Directory projectDir,
+    String targetName = 'orange.db',
   }) async {
     final dataDir = Directory('${projectDir.path}/data');
     await dataDir.create(recursive: true);
-    final target = File('${dataDir.path}/${save.fileName}');
+    // 用机器人实际会读的文件名：插件里可能叫 backup-xxx.db，
+    // 照搬名字会导致机器人读不到，白恢复一场。
+    final target = File('${dataDir.path}/$targetName');
 
     String? backup;
     if (await target.exists()) {

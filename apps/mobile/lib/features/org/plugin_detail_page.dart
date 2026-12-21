@@ -599,6 +599,8 @@ class _BundledSaveSectionState extends State<_BundledSaveSection> {
       plugin: widget.plugin,
       save: save,
       projectDir: dir,
+      // 用这个机器人真正会读的库名，插件里的文件名可能不一样
+      targetName: NodeHost.dbNameFor(picked),
     );
     messenger.showSnackBar(SnackBar(content: Text(msg)));
   }
