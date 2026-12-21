@@ -8,6 +8,7 @@ import '../../data/org/node_host.dart';
 import '../../data/org/node_runtime.dart';
 import '../../data/org/settings.dart';
 import '../../org/theme.dart';
+import 'mcp_page.dart';
 import 'plugin_docs_page.dart';
 import '../../org/ui.dart';
 
@@ -108,6 +109,16 @@ class _OrgSettingsPageState extends State<OrgSettingsPage> {
           _Card(
             title: '开发者',
             children: <Widget>[
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.smart_toy_outlined, size: 20),
+                title: const Text('AI 接入（MCP）'),
+                subtitle: const Text('让电脑上的 AI 连过来，一句话帮你做出插件'),
+                trailing: const Icon(Icons.chevron_right, size: 18),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const McpPage()),
+                ),
+              ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.menu_book_outlined, size: 20),
