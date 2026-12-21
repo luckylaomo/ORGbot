@@ -58,28 +58,35 @@ jobs:
           import shutil
 
           # 1) 签名配置
+          # storeFile 相对 android/app/ 解析，退两级才到 apps/mobile/android-signing/
           gradle = Path('android/app/build.gradle.kts')
           if not gradle.exists():
               gradle = Path('android/app/build.gradle')
           g = gradle.read_text()
-          signing = '''
-          signingConfigs {
-              create("release") {
-                  storeFile = file("../android-signing/orgbot.jks")
-                  storePassword = "orgbot2026"
-                  keyAlias = "orgbot"
-                  keyPassword = "orgbot2026"
-              }
-          }
-          '''
+
           if 'android-signing' not in g:
-              if 'android {' in g:
-                  g = g.replace('android {', 'android {' + signing, 1)
+              signing = (
+                  '\n    signingConfigs {\n'
+                  '        create("release") {\n'
+                  '            storeFile = file("../../android-signing/orgbot.jks")\n'
+                  '            storePassword = "orgbot2026"\n'
+                  '            keyAlias = "orgbot"\n'
+                  '            keyPassword = "orgbot2026"\n'
+                  '        }\n'
+                  '    }\n'
+              )
+              head = g.index('android {') + len('android {')
+              g = g[:head] + signing + g[head:]
               g = g.replace('signingConfig = signingConfigs.getByName("debug")',
                             'signingConfig = signingConfigs.getByName("release")')
               g = g.replace('signingConfig signingConfigs.debug',
                             'signingConfig signingConfigs.release')
               gradle.write_text(g)
+
+          print('=== 签名配置 ===')
+          for line in g.split('\n'):
+              if 'signingConfig' in line or 'orgbot.jks' in line:
+                  print('  ' + line.strip())
 
           # 2) 应用显示名
           mf = Path('android/app/src/main/AndroidManifest.xml')
