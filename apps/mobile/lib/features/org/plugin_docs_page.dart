@@ -39,9 +39,8 @@ class PluginDocsPage extends StatelessWidget {
           _DocBlock(
             '数据文件约定',
             '所有内容放在 data/ 下，一个文件一类内容，文件名固定可预测：\n'
-                'realms.json（境界）、equipments.json（装备）、techniques.json（功法）\n'
-                'skills.json（技能）、items.json（道具）、shop.json（商店）\n'
-                'monsters.json（怪物）、drops.json（掉落）、quests.json（任务）\n\n'
+                '文件名随意，只要能对应上 panels.json 里声明的 source。\n'
+                '常见分法：一类内容一个文件，便于分工与版本管理。\n\n'
                 '顶层结构二选一：\n'
                 '  列表  [ {...}, {...} ]   每个元素是一条内容，必须有唯一 id\n'
                 '  对象  { "key": {...} }   适合分组配置，键名即分组名\n\n'
@@ -58,7 +57,7 @@ class PluginDocsPage extends StatelessWidget {
                 'toggle     开关（布尔）\n'
                 'choice     单选下拉，配 options: ["凡品","黄品"]\n'
                 'multiChoice 多选芯片，值存成字符串数组\n\n'
-                'options 里的值必须和游戏代码里判断的值完全一致，'
+                'options 里的值必须和运行时代码里判断的值完全一致，'
                 '否则玩家选了也不生效。',
           ),
           _DocBlock(
@@ -135,7 +134,7 @@ class PluginDocsPage extends StatelessWidget {
           _DocHeader('卡片'),
           _DocBlock(
             '卡片是什么',
-            '卡片就是玩家在 QQ 里看到的那条消息：一段排版好的文字，'
+            '卡片就是用户看到的那条消息：一段排版好的文字，'
                 '下面挂着若干按钮。在 APP 里点几下就能改，不需要写代码。',
           ),
           _DocBlock(
@@ -166,7 +165,7 @@ class PluginDocsPage extends StatelessWidget {
           _DocBlock(
             '按钮怎么配',
             '每个按钮只需要三样东西：\n\n'
-                '· 文字：玩家看到的名字，最多 10 个字\n'
+                '· 文字：用户看到的名字，最多 10 个字\n'
                 '· 类型：发送指令 / 触发事件\n'
                 '· 做什么：填指令名或事件名\n\n'
                 '选「触发事件」时还可以加附带数据，'
@@ -185,7 +184,7 @@ class PluginDocsPage extends StatelessWidget {
             '· 按住左侧手柄上下拖动，调整内容块顺序\n'
                 '· 点任意一块改内容\n'
                 '· 按钮行的上下箭头调行序，点按钮改内容\n'
-                '· 下方预览实时显示玩家看到的样子\n'
+                '· 下方预览实时显示实际渲染的样子\n'
                 '· 右上角 </> 可查看生成的数据结构',
           ),
           _DocBlock(
@@ -246,6 +245,95 @@ class PluginDocsPage extends StatelessWidget {
                 '· 未知字段不会被删除，保存时原样写回\n'
                 '· id 一旦发布不要修改，否则视为新插件\n'
                 '· 卡片文件建议放在 data/cards/ 下，便于统一管理',
+          ),
+          _DocHeader('运行时与数据'),
+          _DocBlock(
+            '运行时声明',
+            '插件自带运行代码，APP 不预设任何具体业务。在清单里声明：\n\n'
+                '"runtime": {\n'
+                '  "entry": "runtime/src/main.js",\n'
+                '  "node": ">=22.5.0",\n'
+                '  "db": "app.db"\n'
+                '}\n\n'
+                'entry  程序入口（相对插件根目录）\n'
+                'db     数据库文件名，留空则用 data.db\n\n'
+                'APP 会把 runtime/ 整份复制到机器人的运行目录，'
+                '用内置的 Node 运行时启动它，并把 AppID / 密钥通过 .env 注入。',
+          ),
+          _DocBlock(
+            '机器人目录结构',
+            'APP 为每个机器人实例准备独立的运行目录：\n\n'
+                'bots/<机器人>/.ready      安装标记（插件 id + 版本）\n'
+                'bots/<机器人>/runtime/src  程序（可覆盖）\n'
+                'bots/<机器人>/runtime/data 数据（.db 永不覆盖）\n'
+                'bots/<机器人>/runtime/.env 凭证（每次启动重写）\n\n'
+                '运行时的工作目录就是 runtime/，所以程序里用相对路径'
+                './data/xxx 就能读到自己的数据文件，用 ./.env 读凭证。',
+          ),
+          _DocBlock(
+            '数据保护规则',
+            '这是最重要的一条，关系到用户数据安全：\n\n'
+                '· 插件包里的 *.db  只在目标不存在时复制进去，已有数据绝不覆盖\n'
+                '· 插件包里的其他 data 文件  只补缺失的，用户改过的不动\n'
+                '· 程序文件（runtime/src 等）  插件版本变化时整体替换\n\n'
+                '所以升级插件不会丢数据，玩家可以一直玩下去。',
+          ),
+          _DocBlock(
+            '关联插件时自动就绪',
+            '把插件关联到机器人时，APP 会自动完成：\n\n'
+                '1. 复制运行时代码\n'
+                '2. 复制数据文件（不含 .db）\n'
+                '3. 插件带 .db 就放进去，不带则留空\n\n'
+                '玩家不需要手动点"恢复"，也不需要先启动一次。',
+          ),
+          _DocBlock(
+            '导出与备份目录',
+            '· 导出数据  → Download/DSH-Go/导出/<机器人>-导出-<时间>.zip\n'
+                '· 覆盖前备份 → <应用根目录>/org_bot/backup/\n'
+                '· 插件自身备份 → <插件目录>/backup/\n\n'
+                '导出的 zip 内含主库与 -wal / -shm，直接解压就能拿去别处用。',
+          ),
+          _DocHeader('管理后台'),
+          _DocBlock(
+            '后台声明',
+            '插件可以自带一个管理后台。在清单里声明：\n\n'
+                '"admin": {\n'
+                '  "port": 8888,\n'
+                '  "path": "/",\n'
+                '  "label": "管理后台",\n'
+                '  "desc": "一句话说明",\n'
+                '  "collections": ["items", "orders"],\n'
+                '  "actions": ["grant-all"]\n'
+                '}\n\n'
+                '声明后，插件页与机器人页会出现「打开后台」入口，'
+                '同时列出本机与同一 WiFi 下的地址。没有声明的插件不会出现按钮。',
+          ),
+          _DocBlock(
+            '后台是通用的',
+            '后台不预设业务类型。collections 声明你能管哪些数据集合，'
+                'actions 声明你提供哪些批量操作。\n\n'
+                '游戏可以声明 players / inventory，'
+                '别的机器人可以声明 tasks / configs，一套机制通吃。\n\n'
+                '界面上显示成"集合"和"动作"，不叫玩家或装备。',
+          ),
+          _DocBlock(
+            '接口一览',
+            'GET    /api/admin/meta                元数据（字段定义）\n'
+                'GET    /api/admin/collections/:name   读集合（?page=&size=&q=&sort=）\n'
+                'GET    /api/admin/collections/:name/:id  读单条\n'
+                'PATCH  /api/admin/collections/:name/:id  改单条\n'
+                'POST   /api/admin/collections/:name   新增\n'
+                'DELETE /api/admin/collections/:name/:id  删除\n'
+                'POST   /api/admin/actions/:name       执行自定义动作\n'
+                'GET    /api/admin/audit               操作记录',
+          ),
+          _DocBlock(
+            '约定',
+            '· 分页与搜索：page 从 1 开始，size 由服务端限制上限\n'
+                '· 修改走字段白名单，不在白名单里的键一律忽略\n'
+                '· 每次写操作都记一条审计，包含改前改后\n'
+                '· 后台默认监听 0.0.0.0，只想本机访问就把 host 设成 127.0.0.1\n'
+                '· 鉴权可选：设了令牌就校验 Authorization: Bearer',
           ),
         ],
       ),
