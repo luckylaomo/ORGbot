@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 
 import '../../data/org/bot.dart';
 import '../../data/org/plugin.dart';
+import '../../data/org/node_host.dart';
+import '../../data/org/plugin_save.dart';
 import '../../data/org/plugin_store.dart';
 import '../../org/theme.dart';
 import '../../org/ui.dart';
@@ -388,6 +390,8 @@ class _Header extends StatelessWidget {
                 children: m.tags.map((t) => Tag(t)).toList(),
               ),
             ],
+            // 插件里带了数据库就显示恢复入口；没带就完全不出现。
+            _BundledSaveSection(plugin: plugin),
           ],
         ),
       ),
@@ -485,5 +489,117 @@ class _InstallTargets extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// 插件自带存档：有 .db 才显示，点一下恢复到机器人。
+class _BundledSaveSection extends StatefulWidget {
+  final InstalledPlugin plugin;
+
+  const _BundledSaveSection({required this.plugin});
+
+  @override
+  State<_BundledSaveSection> createState() => _BundledSaveSectionState();
+}
+
+class _BundledSaveSectionState extends State<_BundledSaveSection> {
+  List<BundledSave> _saves = const <BundledSave>[];
+
+  @override
+  void initState() {
+    super.initState();
+    PluginSave.list(widget.plugin).then((v) {
+      if (mounted) setState(() => _saves = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_saves.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const SizedBox(height: D.s3),
+        Text('插件自带的玩家存档', style: theme.textTheme.titleSmall),
+        const SizedBox(height: D.s1),
+        Text(
+          '把它恢复到机器人上，就能接着以前的进度玩。恢复前会先备份现有存档。',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            height: 1.5,
+          ),
+        ),
+        const SizedBox(height: D.s2),
+        for (final s in _saves)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            leading: const Icon(Icons.save_outlined, size: 20),
+            title: Text(s.fileName, style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
+            subtitle: Text(s.sizeText, style: const TextStyle(fontSize: 12)),
+            trailing: FilledButton.tonal(
+              onPressed: () => _restore(context, s),
+              child: const Text('恢复'),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _restore(BuildContext context, BundledSave save) async {
+    final messenger = ScaffoldMessenger.of(context);
+
+    // 恢复前必须选一个机器人：存档是复制到它的数据目录里。
+    final bots = BotStore.instance.bots;
+    if (bots.isEmpty) {
+      messenger.showSnackBar(const SnackBar(content: Text('还没有机器人，先去添加一个')));
+      return;
+    }
+
+    final picked = await showModalBottomSheet<BotConfig>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('恢复到哪个机器人'),
+            ),
+            for (final b in bots)
+              ListTile(
+                title: Text(b.name),
+                subtitle: Text(b.appId.isEmpty ? '未填凭证' : 'AppID ${b.appId}'),
+                onTap: () => Navigator.pop(ctx, b),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked == null) return;
+
+    if (NodeHost.instance.isRunning(picked.id)) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('机器人正在运行，请先点「停止」再恢复')),
+      );
+      return;
+    }
+
+    final dir = await NodeHost.instance.projectDirOf(picked);
+    if (dir == null) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('这个机器人还没启动过。先去它详情页点一次「启动」，让目录准备好')),
+      );
+      return;
+    }
+
+    final msg = await PluginSave.restore(
+      plugin: widget.plugin,
+      save: save,
+      projectDir: dir,
+    );
+    messenger.showSnackBar(SnackBar(content: Text(msg)));
   }
 }
