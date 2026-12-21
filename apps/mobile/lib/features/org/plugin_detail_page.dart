@@ -10,6 +10,7 @@ import '../../data/org/bot.dart';
 import '../../data/org/plugin.dart';
 import '../../data/org/node_host.dart';
 import '../../data/org/plugin_save.dart';
+import '../../data/org/save_backup.dart';
 import '../../data/org/plugin_store.dart';
 import '../../org/theme.dart';
 import '../../org/ui.dart';
@@ -587,20 +588,68 @@ class _BundledSaveSectionState extends State<_BundledSaveSection> {
       return;
     }
 
-    final dir = await NodeHost.instance.projectDirOf(picked);
+    // 目录不存在就先解压好——恢复数据不该要求玩家先点一次启动。
+    final dir = await NodeHost.instance.ensureProjectDir(picked);
     if (dir == null) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('这个机器人还没启动过。先去它详情页点一次「启动」，让目录准备好')),
+        const SnackBar(content: Text('准备目录失败，可能是本体文件缺失')),
       );
       return;
+    }
+
+    final targetName = NodeHost.dbNameFor(picked);
+    final existing = File('${dir.path}/data/$targetName');
+
+    // 已经有数据就先问要不要备份，别一键把现有进度冲掉。
+    if (await existing.exists()) {
+      final size = ((await existing.length()) / 1024 / 1024).toStringAsFixed(2);
+      if (!context.mounted) return;
+      final choice = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('检测到现有存档'),
+          content: Text(
+            '这个机器人已经有 $targetName（$size MB）。\n\n'
+            '建议先备份再覆盖，备份会打包成 zip 存到手机下载目录。',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'cancel'),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'overwrite'),
+              child: const Text('直接覆盖'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, 'backup'),
+              child: const Text('备份并恢复'),
+            ),
+          ],
+        ),
+      );
+
+      if (choice == null || choice == 'cancel') return;
+
+      if (choice == 'backup') {
+        final b = await SaveBackup.backup(
+          botId: picked.id,
+          botName: picked.name,
+          dbName: targetName,
+        );
+        messenger.showSnackBar(SnackBar(
+          content: Text(b.message),
+          backgroundColor: b.ok ? null : Colors.red.shade700,
+        ));
+        if (!b.ok) return; // 备份失败就别覆盖了
+      }
     }
 
     final msg = await PluginSave.restore(
       plugin: widget.plugin,
       save: save,
       projectDir: dir,
-      // 用这个机器人真正会读的库名，插件里的文件名可能不一样
-      targetName: NodeHost.dbNameFor(picked),
+      targetName: targetName,
     );
     messenger.showSnackBar(SnackBar(content: Text(msg)));
   }

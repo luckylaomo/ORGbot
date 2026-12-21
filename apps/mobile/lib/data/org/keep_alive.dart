@@ -53,9 +53,31 @@ class KeepAlive {
     _ready = true;
   }
 
+  /// 申请通知权限（Android 13+ 不授权的话前台服务起不来）。
+  static Future<bool> requestNotifications() async {
+    final status = await FlutterForegroundTask.checkNotificationPermission();
+    if (status == NotificationPermission.granted) return true;
+    final r = await FlutterForegroundTask.requestNotificationPermission();
+    return r == NotificationPermission.granted;
+  }
+
+  /// 请求忽略电池优化。不申请的话息屏后系统会冻结网络，消息就断了。
+  static Future<void> requestIgnoreBattery() async {
+    try {
+      if (!await FlutterForegroundTask.isIgnoringBatteryOptimizations) {
+        await FlutterForegroundTask.requestIgnoreBatteryOptimization();
+      }
+    } catch (_) {
+      // 有些机型不支持这个跳转，忽略即可
+    }
+  }
+
   /// 开始保活：机器人启动后调用。
   static Future<void> start(String botName) async {
     await init();
+    // 这两步是后台能持续收到消息的前提，缺一个都可能被系统掐掉。
+    await requestNotifications();
+    await requestIgnoreBattery();
     if (await FlutterForegroundTask.isRunningService) return;
     await FlutterForegroundTask.startService(
       serviceId: 4021,

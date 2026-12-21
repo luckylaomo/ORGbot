@@ -291,6 +291,17 @@ class NodeHost {
   /// 机器人的项目目录。已解压过就返回路径，否则 null。
   ///
   /// 存档导入需要往 data/ 里放数据库，所以要有这个公开入口。
+  /// 准备好目录但不启动进程。
+  ///
+  /// 恢复存档用：玩家不该为了导个数据先点一次启动。
+  /// 这里把本体解压好、配置写好，目录就绪后直接往 data/ 里放数据库即可。
+  Future<Directory?> ensureProjectDir(BotConfig bot) async {
+    if (NodeRuntime.nodePath() == null) {
+      return null; // 运行时缺失，解压了也用不了
+    }
+    return _prepareProject(bot);
+  }
+
   Future<Directory?> projectDirOf(BotConfig bot) async {
     try {
       final docs = await getApplicationSupportDirectory();
